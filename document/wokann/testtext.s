@@ -17,7 +17,7 @@ Text_001_010: .strn "测试十{End_03}"
 Dialog_002:
 Text_002_001: .strn "哦…… 春日部竟然有了{End_11}"
 Text_002_002: .strn "这样的东西啊……{End_08}"
-
+/*
 .align 4
 PtrOfDialog_001:
 .word Text_001_001,Text_001_002,Text_001_003,Text_001_004
@@ -26,9 +26,9 @@ PtrOfDialog_001:
 
 PtrOfDialog_002:
 .word Text_002_001,Text_002_002,0
-
-.org 0x0849FFB8
-.word PtrOfDialog_001,PtrOfDialog_002
+*/
+;.org 0x0849FFB8
+;.word PtrOfDialog_001,PtrOfDialog_002
 
 /*
 .org 0x080C67EE

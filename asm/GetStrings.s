@@ -14,7 +14,7 @@
 
 
 .org 0x084990C8
- .importobj ".\build\strings\PtrOfStrings1.o"
+.importobj "./build/strings/PtrOfStrings1.o"
 
 
 //*Menu                     

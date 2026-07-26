@@ -753,20 +753,20 @@ u8 MoviePlot_179_002[] = _("这一次{End}");
 u8 MoviePlot_179_003[] = _("终于打败歇鲁了！！{End}");
 
 u8 MoviePlot_180_000[] = _("广志{End}");
-u8 MoviePlot_180_001[] = _("干得好！{End}");
-u8 MoviePlot_180_002[] = _("我们终于阻止了云黑斋的阴谋，{End}");
-u8 MoviePlot_180_003[] = _("维护了地球和平！{End}");
-u8 MoviePlot_180_004[] = _("维持了良好的{End}");
-u8 MoviePlot_180_005[] = _("亲子关系！！{End}");
+u8 MoviePlot_180_001[] = _(" 干得好！{End}");
+u8 MoviePlot_180_002[] = _(" 我们终于阻止了云黑斋的阴谋，{End}");
+u8 MoviePlot_180_003[] = _(" 维护了地球和平！{End}");
+u8 MoviePlot_180_004[] = _(" 维持了良好的{End}");
+u8 MoviePlot_180_005[] = _(" 亲子关系！！{End}");
 
 u8 MoviePlot_181_000[] = _("美冴{End}");
-u8 MoviePlot_181_001[] = _("【维护地球和平】？{End}");
+u8 MoviePlot_181_001[] = _(" 【维护地球和平】？{End}");
 
 u8 MoviePlot_182_000[] = _("广志{End}");
-u8 MoviePlot_182_001[] = _("这是我最想说的话，终于如愿以偿了！{End}");
+u8 MoviePlot_182_001[] = _(" 这是我最想说的话，终于如愿以偿了！{End}");
 
 u8 MoviePlot_183_000[] = _("新之助{End}");
-u8 MoviePlot_183_001[] = _("哇——哈哈哈！！！{End}");
+u8 MoviePlot_183_001[] = _(" 哇——哈哈哈！！！{End}");
 
 u8 MoviePlot_184_000[] = _("很久很久以前……{End}");
 u8 MoviePlot_184_001[] = _("{End}");
@@ -1043,36 +1043,36 @@ u8 MoviePlot_244_000[] = _("救命啊——！{End}");
 u8 MoviePlot_244_001[] = _("肥嘟嘟左卫门——！！{End}");
 
 u8 MoviePlot_245_000[] = _("广志{End}");
-u8 MoviePlot_245_001[] = _("当时的感觉真的不可思议，{End}");
-u8 MoviePlot_245_002[] = _("突然飘了起来……{End}");
+u8 MoviePlot_245_001[] = _(" 当时的感觉真的不可思议，{End}");
+u8 MoviePlot_245_002[] = _(" 突然飘了起来……{End}");
 
 u8 MoviePlot_246_000[] = _("美冴{End}");
-u8 MoviePlot_246_001[] = _("是啊，好像有一股力量{End}");
-u8 MoviePlot_246_002[] = _("从下面推上去。{End}");
+u8 MoviePlot_246_001[] = _(" 是啊，好像有一股力量{End}");
+u8 MoviePlot_246_002[] = _(" 从下面推上去。{End}");
 
 u8 MoviePlot_247_000[] = _("肌肉{End}");
-u8 MoviePlot_247_001[] = _("可能是爆炸的旋风把飞艇推上去的吧？{End}");
+u8 MoviePlot_247_001[] = _(" 可能是爆炸的旋风把飞艇推上去的吧？{End}");
 
 u8 MoviePlot_248_000[] = _("美色{End}");
-u8 MoviePlot_248_001[] = _("真的是你说的这样子吗？{End}");
+u8 MoviePlot_248_001[] = _(" 真的是你说的这样子吗？{End}");
 
 u8 MoviePlot_249_000[] = _("肌肉{End}");
-u8 MoviePlot_249_001[] = _("嗯？那……会是什么？{End}");
+u8 MoviePlot_249_001[] = _(" 嗯？那……会是什么？{End}");
 
 u8 MoviePlot_250_000[] = _("美冴{End}");
-u8 MoviePlot_250_001[] = _("什么都不重要了啦。{End}");
+u8 MoviePlot_250_001[] = _(" 什么都不重要了啦。{End}");
 
 u8 MoviePlot_251_000[] = _("美色{End}");
-u8 MoviePlot_251_001[] = _("是啊……{End}");
+u8 MoviePlot_251_001[] = _(" 是啊……{End}");
 
 u8 MoviePlot_252_000[] = _("正义{End}");
-u8 MoviePlot_252_001[] = _("嘿？小新，那是什么？{End}");
+u8 MoviePlot_252_001[] = _(" 嘿？小新，那是什么？{End}");
 
 u8 MoviePlot_253_000[] = _("新之助{End}");
-u8 MoviePlot_253_001[] = _("这个？他就是……{End}");
+u8 MoviePlot_253_001[] = _(" 这个？他就是……{End}");
 
-u8 MoviePlot_254_000[] = _("拯救世界的英雄——{End}");
-u8 MoviePlot_254_001[] = _("叫做肥嘟嘟左卫门……{End}");
+u8 MoviePlot_254_000[] = _(" 拯救世界的英雄——{End}");
+u8 MoviePlot_254_001[] = _(" 叫做肥嘟嘟左卫门……{End}");
 
 u8 MoviePlot_255_000[] = _("双叶幼稚园的老师们{End}");
 u8 MoviePlot_255_001[] = _("参加了员工温泉旅行。{End}");
@@ -2224,13 +2224,13 @@ u8 MoviePlot_526_007[] = _("一个装有信件的盒子。{End}");
 u8 MoviePlot_526_008[] = _("信中这样写道：{End}");
 u8 MoviePlot_526_009[] = _("{End}");
 u8 MoviePlot_526_010[] = _("“爸爸、妈妈，{End}");
-u8 MoviePlot_526_011[] = _("我现在人在天正二年里。{End}");
-u8 MoviePlot_526_012[] = _("这里的公主是一个大美女。{End}");
-u8 MoviePlot_526_013[] = _("{End}");
-u8 MoviePlot_526_014[] = _("春日城在很远的地方，{End}");
-u8 MoviePlot_526_015[] = _("你们最好开车来。{End}");
-u8 MoviePlot_526_016[] = _("要赶快来哦！{End}");
-u8 MoviePlot_526_017[] = _("好，就这样了。”{End}");
+u8 MoviePlot_526_011[] = _(" 我现在人在天正二年里。{End}");
+u8 MoviePlot_526_012[] = _(" 这里的公主是一个大美女。{End}");
+u8 MoviePlot_526_013[] = _(" {End}");
+u8 MoviePlot_526_014[] = _(" 春日城在很远的地方，{End}");
+u8 MoviePlot_526_015[] = _(" 你们最好开车来。{End}");
+u8 MoviePlot_526_016[] = _(" 要赶快来哦！{End}");
+u8 MoviePlot_526_017[] = _(" 好，就这样了。”{End}");
 u8 MoviePlot_526_018[] = _("小新认为，信中提到的{End}");
 u8 MoviePlot_526_019[] = _("【大美女公主】{End}");
 u8 MoviePlot_526_020[] = _("一定就是梦里的{End}");
