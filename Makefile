@@ -52,4 +52,4 @@ tools:
 $(PREPROC): tools
 
 $(ROM): main.s $(C_OBJS) | tools
-	$(ARMIPS) main.s
+	$(ARMIPS) main.s -sym $(ROM).sym
