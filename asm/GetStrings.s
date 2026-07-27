@@ -12,10 +12,8 @@
 .org 0x08015BF0
     .word (MessageOfMoviePlot + 0x6C)   ;0x0849F9DC
 
+.org 0x0848F1A0
+.importobj "./build/strings/PtrOfStrings2.o"
 
 .org 0x084990C8
 .importobj "./build/strings/PtrOfStrings1.o"
-
-
-//*Menu                     
-//*MessageOfMenu            0x0848EF18 - 0x0848F1CB

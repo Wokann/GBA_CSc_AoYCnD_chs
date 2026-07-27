@@ -1,6 +1,7 @@
 .org CHSFontAddress + 0x70000   ;0x09070000
 .align 16
 CHSText:
+.importobj "./build/strings/chs/Menu.o"
 .importobj "./build/strings/chs/NameList.o"
 .importobj "./build/strings/chs/Tips.o"
 .importobj "./build/strings/chs/GetItemNote.o"
