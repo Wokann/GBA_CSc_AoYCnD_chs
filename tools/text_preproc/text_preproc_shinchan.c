@@ -33,6 +33,7 @@ int g_terminator_count = 0;
 int parse_hex_code(const char* hex_str, unsigned char* bytes) {  
     int len = strlen(hex_str);  
     int byte_count = 0;  
+    char temp[32];
       
     if (len >= 2 && hex_str[0] == '0' && (hex_str[1] == 'x' || hex_str[1] == 'X')) {  
         hex_str += 2;  
@@ -40,7 +41,7 @@ int parse_hex_code(const char* hex_str, unsigned char* bytes) {
     }  
       
     if (len % 2 != 0) {  
-        char temp[32];  
+        if (len + 2 > (int)sizeof(temp)) return 0;
         sprintf(temp, "0%s", hex_str);  
         hex_str = temp;  
         len++;  
@@ -69,7 +70,11 @@ int extract_utf8_char(const char* input, int pos, char* utf8_char) {
         char_len = 4; // 4字节UTF-8  
     }  
       
-    strncpy(utf8_char, input + pos, char_len);  
+    if (strlen(input + pos) < (size_t)char_len) {
+        fprintf(stderr, "Error: truncated UTF-8 character\n");
+        exit(EXIT_FAILURE);
+    }
+    memcpy(utf8_char, input + pos, (size_t)char_len);
     utf8_char[char_len] = '\0';  
     return char_len;  
 }  
@@ -134,7 +139,7 @@ int load_charmap(const char* filename, Charmap* charmap) {
 }  
   
 // 查找字符映射（支持UTF-8）  
-CharMapping* find_char_mapping(const Charmap* charmap, const char* character) {  
+const CharMapping* find_char_mapping(const Charmap* charmap, const char* character) {
     for (int i = 0; i < charmap->count; i++) {  
         if (!charmap->mappings[i].is_constant &&   
             strcmp(charmap->mappings[i].character, character) == 0) {  
@@ -145,7 +150,7 @@ CharMapping* find_char_mapping(const Charmap* charmap, const char* character) {
 }  
   
 // 查找常量映射  
-CharMapping* find_constant_mapping(const Charmap* charmap, const char* constant) {  
+const CharMapping* find_constant_mapping(const Charmap* charmap, const char* constant) {
     for (int i = 0; i < charmap->count; i++) {  
         if (charmap->mappings[i].is_constant &&   
             strcmp(charmap->mappings[i].constant, constant) == 0) {  
@@ -178,7 +183,7 @@ void convert_string(const char* input, char* output, const Charmap* charmap) {
                 strncpy(constant, input + i + 1, const_len);
                 constant[const_len] = '\0';
 
-                CharMapping* mapping = find_constant_mapping(charmap, constant);
+                const CharMapping* mapping = find_constant_mapping(charmap, constant);
                 if (mapping) {
                     for (int j = 0; j < mapping->byte_count; j++) {
                         if (j > 0) strcat(output, ", ");
@@ -203,7 +208,7 @@ void convert_string(const char* input, char* output, const Charmap* charmap) {
             char utf8_char[8];
             int char_len = extract_utf8_char(input, i, utf8_char);
 
-            CharMapping* mapping = find_char_mapping(charmap, utf8_char);
+            const CharMapping* mapping = find_char_mapping(charmap, utf8_char);
 
             if (mapping) {
                 // 使用charmap中定义的编码
@@ -264,14 +269,13 @@ void convert_string(const char* input, char* output, const Charmap* charmap) {
 
                 if (last_byte == 0x80 || last_byte == 0xC0) {
                     // 解析所有字节成数组
-                    unsigned int bytes[4096];
                     int byte_count = 0;
                     const char* p = output;
                     while (*p) {
                         if (*p == '0' && *(p+1) == 'x') {
                             unsigned int val;
                             if (sscanf(p, "0x%2X", &val) == 1) {
-                                bytes[byte_count++] = val;
+                                byte_count++;
                             }
                             p += 4; // 跳过"0x??"
                         } else {
@@ -290,8 +294,12 @@ void convert_string(const char* input, char* output, const Charmap* charmap) {
                         }
 
                         // 把长度写回倒数第二个字节位置
+                        if (data_len > 0xFF) {
+                            fprintf(stderr, "Error: line length exceeds its one-byte field\n");
+                            exit(EXIT_FAILURE);
+                        }
                         char new_len_str[5];
-                        sprintf(new_len_str, "0x%02X", data_len);
+                        sprintf(new_len_str, "0x%02X", (unsigned int)data_len);
                         memcpy(second_last_0x, new_len_str, 4);
                     }
                 }
@@ -348,7 +356,7 @@ int preprocess_file(const char* input_file, const char* output_file, const Charm
                     char string_content[MAX_STRING_LENGTH];  
                     int len = end_quote - pos;  
                     if (len < MAX_STRING_LENGTH) {  
-                        strncpy(string_content, pos, len);  
+                        memcpy(string_content, pos, (size_t)len);
                         string_content[len] = '\0';  
                           
                         char converted[MAX_STRING_LENGTH * 8];  
@@ -358,19 +366,19 @@ int preprocess_file(const char* input_file, const char* output_file, const Charm
                         pos = closing_paren + 1;  
                         start = pos;  
                     } else {  
-                        strncat(output_line, start, 3);  
-                        pos += 3;  
-                        start = pos;  
+                        fprintf(stderr, "Error: string too long at line %d\n", line_count);
+                        fclose(in); fclose(out);
+                        return 0;
                     }  
                 } else {  
-                    strncat(output_line, start, 3);  
-                    pos += 3;  
-                    start = pos;  
+                    fprintf(stderr, "Error: missing closing parenthesis at line %d\n", line_count);
+                    fclose(in); fclose(out);
+                    return 0;
                 }  
             } else {  
-                strncat(output_line, start, 3);  
-                pos += 3;  
-                start = pos;  
+                fprintf(stderr, "Error: unterminated string at line %d\n", line_count);
+                fclose(in); fclose(out);
+                return 0;
             }  
         }  
           
@@ -389,8 +397,210 @@ int preprocess_file(const char* input_file, const char* output_file, const Charm
     return 1;  
 }  
   
+/* .shin.c 文章展开，复用上面的字符转码和普通 C 预处理流程。 */
+enum { ARTICLE_END, ARTICLE_NAME, ARTICLE_STRING, ARTICLE_NUMBER };
+struct ArticleToken { int kind; char text[MAX_STRING_LENGTH]; };
+static const char *article_input;
+static const char *article_cursor;
+static int article_line = 1;
+static struct ArticleToken article_token;
+
+static void article_error(const char *message)
+{
+    fprintf(stderr, "%s:%d: %s\n", article_input, article_line, message);
+    exit(1);
+}
+
+/* 这里只解析文章声明和 ALIGN(n)，文字编码仍交给 convert_string。 */
+static void article_next(void)
+{
+    size_t n = 0;
+    for (;;) {
+        while (isspace((unsigned char)*article_cursor)) {
+            if (*article_cursor++ == '\n') ++article_line;
+        }
+        if (article_cursor[0] == '/' && article_cursor[1] == '/') {
+            while (*article_cursor && *article_cursor != '\n') ++article_cursor;
+        } else if (article_cursor[0] == '/' && article_cursor[1] == '*') {
+            article_cursor += 2;
+            while (*article_cursor && !(article_cursor[0] == '*' && article_cursor[1] == '/')) {
+                if (*article_cursor++ == '\n') ++article_line;
+            }
+            if (!*article_cursor) article_error("unterminated comment");
+            article_cursor += 2;
+        } else break;
+    }
+    article_token.text[0] = 0;
+    if (!*article_cursor) { article_token.kind = ARTICLE_END; return; }
+    if (*article_cursor == '"') {
+        article_token.kind = ARTICLE_STRING;
+        ++article_cursor;
+        while (*article_cursor && *article_cursor != '"') {
+            int c = (unsigned char)*article_cursor++;
+            if (c == '\\') {
+                c = (unsigned char)*article_cursor++;
+                if (c == 'n') c = '\n';
+                else if (c == 'r') c = '\r';
+                else if (c == 't') c = '\t';
+                else if (c != '\\' && c != '"') article_error("unsupported string escape");
+            }
+            if (!c || n + 1 >= sizeof(article_token.text)) article_error("invalid or oversized string");
+            article_token.text[n++] = (char)c;
+        }
+        if (*article_cursor != '"') article_error("unterminated string");
+        ++article_cursor;
+    } else if (isalpha((unsigned char)*article_cursor) || *article_cursor == '_') {
+        article_token.kind = ARTICLE_NAME;
+        do {
+            if (n + 1 >= sizeof(article_token.text)) article_error("identifier too long");
+            article_token.text[n++] = *article_cursor++;
+        } while (isalnum((unsigned char)*article_cursor) || *article_cursor == '_');
+    } else if (isdigit((unsigned char)*article_cursor)) {
+        article_token.kind = ARTICLE_NUMBER;
+        do {
+            if (n + 1 >= sizeof(article_token.text)) article_error("number too long");
+            article_token.text[n++] = *article_cursor++;
+        } while (isalnum((unsigned char)*article_cursor));
+    } else {
+        article_token.kind = (unsigned char)*article_cursor++;
+        article_token.text[n++] = (char)article_token.kind;
+    }
+    article_token.text[n] = 0;
+}
+
+static void article_expect(int kind)
+{
+    if (article_token.kind != kind) article_error("unexpected article_token");
+    article_next();
+}
+
+static char *read_article_source(const char *path)
+{
+    FILE *file = fopen(path, "rb");
+    long size;
+    char *text;
+    if (!file) article_error("cannot open source");
+    if (fseek(file, 0, SEEK_END) || (size = ftell(file)) < 0 || fseek(file, 0, SEEK_SET))
+        article_error("cannot measure source");
+    text = malloc((size_t)size + 1);
+    if (!text || fread(text, 1, (size_t)size, file) != (size_t)size) article_error("cannot read source");
+    text[size] = 0;
+    fclose(file);
+    return text;
+}
+
+
+static void validate_article_text(const char *text, const Charmap *charmap)
+{
+    int bytes = 0;
+    unsigned char last = 0;
+    for (int pos = 0; text[pos]; ) {
+        const CharMapping *mapping;
+        int length;
+        if (text[pos] == '{') {
+            const char *end = strchr(text + pos, '}');
+            char control[64];
+            if (!end || end - (text + pos) - 1 >= (int)sizeof(control))
+                article_error("invalid text control");
+            length = (int)(end - (text + pos) + 1);
+            memcpy(control, text + pos + 1, (size_t)length - 2);
+            control[length - 2] = 0;
+            mapping = find_constant_mapping(charmap, control);
+        } else {
+            char character[8];
+            length = extract_utf8_char(text, pos, character);
+            mapping = find_char_mapping(charmap, character);
+        }
+        if (!mapping) article_error("missing charmap entry");
+        bytes += mapping->byte_count;
+        if (mapping->byte_count) last = mapping->bytes[mapping->byte_count - 1];
+        pos += length;
+    }
+    if (!bytes || bytes % 2) article_error("article text must contain complete 16-bit codes");
+    if ((last == 0x80 || last == 0xC0) && (bytes - 2) / 2 > 255)
+        article_error("line length exceeds its one-byte field");
+    if (bytes * 6 + 4 >= MAX_STRING_LENGTH * 8) article_error("encoded text is too long");
+}
+
+static void write_article(FILE *data, FILE *pointers, FILE *declarations,
+                          const char *name, const Charmap *charmap)
+{
+    int lines = 0;
+    while (article_token.kind != '}') {
+        char text[MAX_STRING_LENGTH] = "";
+        char converted[MAX_STRING_LENGTH * 8];
+        int alignment = 0;
+        if (article_token.kind == ARTICLE_NAME && !strcmp(article_token.text, "ALIGN")) {
+            article_next(); article_expect('(');
+            if (article_token.kind != ARTICLE_NUMBER) article_error("ALIGN requires a number");
+            alignment = (int)strtol(article_token.text, NULL, 0);
+            if (alignment < 1 || alignment > 256 || (alignment & (alignment - 1)))
+                article_error("alignment must be a power of two, at most 256");
+            article_next(); article_expect(')');
+        }
+        if (article_token.kind != ARTICLE_STRING) article_error("article entries must be string literals");
+        do {
+            if (strlen(text) + strlen(article_token.text) >= sizeof(text)) article_error("string too long");
+            strcat(text, article_token.text);
+            article_next();
+        } while (article_token.kind == ARTICLE_STRING);
+        validate_article_text(text, charmap);
+        convert_string(text, converted, charmap);
+        fprintf(data, "u8 %s_%03d[]", name, lines);
+        if (alignment) fprintf(data, " __attribute__((aligned(%d)))", alignment);
+        fprintf(data, " = %s;\n\n", converted);
+        fprintf(pointers, "extern u8 %s_%03d[];\n", name, lines++);
+        if (article_token.kind != '}') article_expect(',');
+    }
+    if (!lines) article_error("an article must contain at least one article_line");
+    fprintf(pointers, "u8 *%s[] = {\n", name);
+    for (int i = 0; i < lines; ++i) fprintf(pointers, "    %s_%03d,\n", name, i);
+    fputs("    0\n};\n\n", pointers);
+    fprintf(declarations, "extern u8 *%s[];\n", name);
+}
+
+static int preprocess_articles(const char *input_file, const char *text_file,
+                              const char *pointer_file, const char *header_file,
+                              const Charmap *charmap)
+{
+    char *source;
+    FILE *data;
+    FILE *pointers;
+    FILE *declarations;
+    article_input = input_file;
+    article_line = 1;
+    source = read_article_source(input_file);
+    article_cursor = source;
+    if (!strncmp(article_cursor, "\xEF\xBB\xBF", 3)) article_cursor += 3;
+    data = fopen(text_file, "w");
+    pointers = fopen(pointer_file, "w");
+    declarations = fopen(header_file, "w");
+    if (!data || !pointers || !declarations) article_error("cannot create article output files");
+    fputs("#include \"libgba/gba_types.h\"\n\n", data);
+    fputs("#include \"libgba/gba_types.h\"\n\n", pointers);
+    fputs("#include \"libgba/gba_types.h\"\n\n", declarations);
+    article_next();
+    while (article_token.kind != ARTICLE_END) {
+        char name[256];
+        if (article_token.kind != ARTICLE_NAME || strcmp(article_token.text, "u8")) article_error("expected a u8 article");
+        article_next(); article_expect('*');
+        if (article_token.kind != ARTICLE_NAME || strlen(article_token.text) >= sizeof(name))
+            article_error("expected an article name; master tables belong in ordinary C files");
+        strcpy(name, article_token.text);
+        article_next(); article_expect('['); article_expect(']'); article_expect('='); article_expect('{');
+        write_article(data, pointers, declarations, name, charmap);
+        article_expect('}'); article_expect(';');
+    }
+    fputs("asm(\".data\\n\\t.align 2, 0\");\n", data);
+    fputs("asm(\".data\\n\\t.align 2, 0\");\n", pointers);
+    if (fclose(data) || fclose(pointers) || fclose(declarations)) article_error("cannot finish article files");
+    free(source);
+    return 1;
+}
+
 void print_usage(const char* program) {  
     fprintf(stderr, "Usage: %s <input.c> <output.c> <charmap.txt> [-t terminator_hex]\n", program);  
+    fprintf(stderr, "       %s input.shin.c text.c subptr.c subptr.h charmap.txt\n", program);
     fprintf(stderr, "Options:\n");  
     fprintf(stderr, "  -t terminator_hex  Add terminator with specified hex code\n");  
     fprintf(stderr, "Examples:\n");  
@@ -410,10 +620,11 @@ int main(int argc, char* argv[]) {
       
     const char* input_file = argv[1];  
     const char* output_file = argv[2];  
-    const char* charmap_file = argv[3];  
+    int articles_mode = argc == 6 && strcmp(argv[4], "-t") != 0;
+    const char* charmap_file = articles_mode ? argv[5] : argv[3];
       
     // 处理可选的结束符参数  
-    if (argc >= 5) {  
+    if (argc >= 5 && !articles_mode) {
         if (strcmp(argv[4], "-t") == 0 && argc == 6) {  
             g_add_terminator = 1;  
             g_terminator_count = parse_hex_code(argv[5], g_terminator_bytes);  
@@ -444,7 +655,9 @@ int main(int argc, char* argv[]) {
         return 1;  
     }  
       
-    if (!preprocess_file(input_file, output_file, &charmap)) {  
+    if (articles_mode) {
+        if (!preprocess_articles(input_file, output_file, argv[3], argv[4], &charmap)) return 1;
+    } else if (!preprocess_file(input_file, output_file, &charmap)) {
         return 1;  
     }  
       

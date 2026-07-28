@@ -2,7 +2,7 @@
     pop r0-r7
     b RenderText_08009F3C
 .align 4
-.importobj "./build/src/render_text.o"
+.importobj BUILD_DIR + "/src/render_text.o"
  
 /*
  .org ExpandChineseFontAddress

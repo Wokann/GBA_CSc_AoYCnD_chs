@@ -18,3 +18,4 @@ agbcc
 *.sym
 ~$*.xlsx
 .vscode
+/tools/text_preproc/text_preproc_shinchan.exe
