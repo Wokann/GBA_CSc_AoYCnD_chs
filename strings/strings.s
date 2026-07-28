@@ -9,6 +9,11 @@
 .org 0x08015BF0
     .word MessageOfMoviePlot + 27 * 4
 
+.org 0x080ABF38
+.area 0x080AC0A8 - ., 0
+    .importobj BUILD_DIR + "/strings/Intro.o"
+.endarea
+
 .org 0x080AE064
 .area 0x080AE718 - ., 0
     .importobj BUILD_DIR + "/strings/Menu.o"
@@ -32,6 +37,11 @@
 .org 0x080BDEA0
 .area 0x080CC7D8 - ., 0
     .importobj BUILD_DIR + "/strings/MoviePlot.o"
+.endarea
+
+.org 0x0848ECD4
+.area 0x0848ED04 - ., 0
+    .importobj BUILD_DIR + "/strings/SubPtrOf_Intro.o"
 .endarea
 
 .org 0x0848F1A0
