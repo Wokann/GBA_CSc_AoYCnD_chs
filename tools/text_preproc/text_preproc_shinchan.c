@@ -2,6 +2,7 @@
 #include <stdlib.h>  
 #include <string.h>  
 #include <ctype.h>  
+#include <stdint.h>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -397,103 +398,78 @@ int preprocess_file(const char* input_file, const char* output_file, const Charm
     return 1;  
 }  
   
-/* .shin.c 文章展开，复用上面的字符转码和普通 C 预处理流程。 */
-enum { ARTICLE_END, ARTICLE_NAME, ARTICLE_STRING, ARTICLE_NUMBER };
-struct ArticleToken { int kind; char text[MAX_STRING_LENGTH]; };
-static const char *article_input;
-static const char *article_cursor;
-static int article_line = 1;
-static struct ArticleToken article_token;
+static const char *text_input;
+static const char *text_cursor;
+static const char *token_start;
+static int text_line = 1;
+static char literal[MAX_STRING_LENGTH];
 
-static void article_error(const char *message)
+static void text_error(const char *message)
 {
-    fprintf(stderr, "%s:%d: %s\n", article_input, article_line, message);
+    fprintf(stderr, "%s:%d: %s\n", text_input, text_line, message);
     exit(1);
 }
 
-/* 这里只解析文章声明和 ALIGN(n)，文字编码仍交给 convert_string。 */
-static void article_next(void)
+static int next_token(void)
 {
     size_t n = 0;
     for (;;) {
-        while (isspace((unsigned char)*article_cursor)) {
-            if (*article_cursor++ == '\n') ++article_line;
+        while (isspace((unsigned char)*text_cursor)) {
+            if (*text_cursor++ == '\n') ++text_line;
         }
-        if (article_cursor[0] == '/' && article_cursor[1] == '/') {
-            while (*article_cursor && *article_cursor != '\n') ++article_cursor;
-        } else if (article_cursor[0] == '/' && article_cursor[1] == '*') {
-            article_cursor += 2;
-            while (*article_cursor && !(article_cursor[0] == '*' && article_cursor[1] == '/')) {
-                if (*article_cursor++ == '\n') ++article_line;
+        if (text_cursor[0] == '/' && text_cursor[1] == '/') {
+            while (*text_cursor && *text_cursor != '\n') ++text_cursor;
+        } else if (text_cursor[0] == '/' && text_cursor[1] == '*') {
+            text_cursor += 2;
+            while (*text_cursor && !(text_cursor[0] == '*' && text_cursor[1] == '/')) {
+                if (*text_cursor++ == '\n') ++text_line;
             }
-            if (!*article_cursor) article_error("unterminated comment");
-            article_cursor += 2;
+            if (!*text_cursor) text_error("unterminated comment");
+            text_cursor += 2;
         } else break;
     }
-    article_token.text[0] = 0;
-    if (!*article_cursor) { article_token.kind = ARTICLE_END; return; }
-    if (*article_cursor == '"') {
-        article_token.kind = ARTICLE_STRING;
-        ++article_cursor;
-        while (*article_cursor && *article_cursor != '"') {
-            int c = (unsigned char)*article_cursor++;
+    token_start = text_cursor;
+    if (!*text_cursor) return 0;
+    if (*text_cursor == '"') {
+        ++text_cursor;
+        while (*text_cursor && *text_cursor != '"') {
+            int c = (unsigned char)*text_cursor++;
             if (c == '\\') {
-                c = (unsigned char)*article_cursor++;
+                c = (unsigned char)*text_cursor++;
                 if (c == 'n') c = '\n';
                 else if (c == 'r') c = '\r';
                 else if (c == 't') c = '\t';
-                else if (c != '\\' && c != '"') article_error("unsupported string escape");
+                else if (c != '\\' && c != '"') text_error("unsupported string escape");
             }
-            if (!c || n + 1 >= sizeof(article_token.text)) article_error("invalid or oversized string");
-            article_token.text[n++] = (char)c;
+            if (!c || n + 1 >= sizeof(literal)) text_error("invalid or oversized string");
+            literal[n++] = (char)c;
         }
-        if (*article_cursor != '"') article_error("unterminated string");
-        ++article_cursor;
-    } else if (isalpha((unsigned char)*article_cursor) || *article_cursor == '_') {
-        article_token.kind = ARTICLE_NAME;
-        do {
-            if (n + 1 >= sizeof(article_token.text)) article_error("identifier too long");
-            article_token.text[n++] = *article_cursor++;
-        } while (isalnum((unsigned char)*article_cursor) || *article_cursor == '_');
-    } else if (isdigit((unsigned char)*article_cursor)) {
-        article_token.kind = ARTICLE_NUMBER;
-        do {
-            if (n + 1 >= sizeof(article_token.text)) article_error("number too long");
-            article_token.text[n++] = *article_cursor++;
-        } while (isalnum((unsigned char)*article_cursor));
-    } else {
-        article_token.kind = (unsigned char)*article_cursor++;
-        article_token.text[n++] = (char)article_token.kind;
+        if (*text_cursor != '"') text_error("unterminated string");
+        ++text_cursor;
+        literal[n] = 0;
+        return '"';
     }
-    article_token.text[n] = 0;
+    return (unsigned char)*text_cursor++;
 }
 
-static void article_expect(int kind)
-{
-    if (article_token.kind != kind) article_error("unexpected article_token");
-    article_next();
-}
-
-static char *read_article_source(const char *path)
+static char *read_text_source(const char *path)
 {
     FILE *file = fopen(path, "rb");
     long size;
     char *text;
-    if (!file) article_error("cannot open source");
+    if (!file) text_error("cannot open source");
     if (fseek(file, 0, SEEK_END) || (size = ftell(file)) < 0 || fseek(file, 0, SEEK_SET))
-        article_error("cannot measure source");
+        text_error("cannot measure source");
     text = malloc((size_t)size + 1);
-    if (!text || fread(text, 1, (size_t)size, file) != (size_t)size) article_error("cannot read source");
+    if (!text || fread(text, 1, (size_t)size, file) != (size_t)size) text_error("cannot read source");
     text[size] = 0;
     fclose(file);
     return text;
 }
 
 
-static void validate_article_text(const char *text, const Charmap *charmap)
+static void encode_text(const char *text, const Charmap *charmap, FILE *out)
 {
-    int bytes = 0;
-    unsigned char last = 0;
     for (int pos = 0; text[pos]; ) {
         const CharMapping *mapping;
         int length;
@@ -501,7 +477,7 @@ static void validate_article_text(const char *text, const Charmap *charmap)
             const char *end = strchr(text + pos, '}');
             char control[64];
             if (!end || end - (text + pos) - 1 >= (int)sizeof(control))
-                article_error("invalid text control");
+                text_error("invalid text control");
             length = (int)(end - (text + pos) + 1);
             memcpy(control, text + pos + 1, (size_t)length - 2);
             control[length - 2] = 0;
@@ -511,96 +487,246 @@ static void validate_article_text(const char *text, const Charmap *charmap)
             length = extract_utf8_char(text, pos, character);
             mapping = find_char_mapping(charmap, character);
         }
-        if (!mapping) article_error("missing charmap entry");
-        bytes += mapping->byte_count;
-        if (mapping->byte_count) last = mapping->bytes[mapping->byte_count - 1];
+        if (!mapping) text_error("missing charmap entry");
+        for (int j = 0; j < mapping->byte_count; ++j)
+            fprintf(out, "\\x%02X", mapping->bytes[j]);
         pos += length;
     }
-    if (!bytes || bytes % 2) article_error("article text must contain complete 16-bit codes");
-    if ((last == 0x80 || last == 0xC0) && (bytes - 2) / 2 > 255)
-        article_error("line length exceeds its one-byte field");
-    if (bytes * 6 + 4 >= MAX_STRING_LENGTH * 8) article_error("encoded text is too long");
 }
 
-static void write_article(FILE *data, FILE *pointers, FILE *declarations,
-                          const char *name, const Charmap *charmap)
+/* Preserve the C source and replace only string literals with charmap bytes. */
+static int preprocess_strings(const char *input, const char *output, const Charmap *charmap)
 {
-    int lines = 0;
-    while (article_token.kind != '}') {
-        char text[MAX_STRING_LENGTH] = "";
-        char converted[MAX_STRING_LENGTH * 8];
-        int alignment = 0;
-        if (article_token.kind == ARTICLE_NAME && !strcmp(article_token.text, "ALIGN")) {
-            article_next(); article_expect('(');
-            if (article_token.kind != ARTICLE_NUMBER) article_error("ALIGN requires a number");
-            alignment = (int)strtol(article_token.text, NULL, 0);
-            if (alignment < 1 || alignment > 256 || (alignment & (alignment - 1)))
-                article_error("alignment must be a power of two, at most 256");
-            article_next(); article_expect(')');
+    text_input = input;
+    text_line = 1;
+    char *source = read_text_source(input);
+    const char *start = source;
+    FILE *out = fopen(output, "wb");
+    if (!out) text_error("cannot create output");
+    text_cursor = source;
+    for (;;) {
+        int token = next_token();
+        if (!token) break;
+        if (token == '#') {
+            while (*text_cursor && *text_cursor != '\n') ++text_cursor;
+        } else if (token == '"') {
+            fwrite(start, 1, token_start - start, out);
+            fputc('"', out);
+            encode_text(literal, charmap, out);
+            fputc('"', out);
+            start = text_cursor;
         }
-        if (article_token.kind != ARTICLE_STRING) article_error("article entries must be string literals");
-        do {
-            if (strlen(text) + strlen(article_token.text) >= sizeof(text)) article_error("string too long");
-            strcat(text, article_token.text);
-            article_next();
-        } while (article_token.kind == ARTICLE_STRING);
-        validate_article_text(text, charmap);
-        convert_string(text, converted, charmap);
-        fprintf(data, "u8 %s_%03d[]", name, lines);
-        if (alignment) fprintf(data, " __attribute__((aligned(%d)))", alignment);
-        fprintf(data, " = %s;\n\n", converted);
-        fprintf(pointers, "extern u8 %s_%03d[];\n", name, lines++);
-        if (article_token.kind != '}') article_expect(',');
     }
-    if (!lines) article_error("an article must contain at least one article_line");
-    fprintf(pointers, "u8 *%s[] = {\n", name);
-    for (int i = 0; i < lines; ++i) fprintf(pointers, "    %s_%03d,\n", name, i);
-    fputs("    0\n};\n\n", pointers);
-    fprintf(declarations, "extern u8 *%s[];\n", name);
+    fputs(start, out);
+    free(source);
+    if (ferror(out) || fclose(out)) text_error("cannot finish output");
+    return 1;
 }
 
-static int preprocess_articles(const char *input_file, const char *text_file,
-                              const char *pointer_file, const char *header_file,
-                              const Charmap *charmap)
+/* Binary C initializers follow pokeemerald's CPP -> preproc -> agbcc path. */
+static const char *incbin_input;
+static unsigned incbin_line;
+static const char *incbin_directories[16];
+static unsigned incbin_directory_count;
+
+static void incbin_error(const char *message)
 {
-    char *source;
-    FILE *data;
-    FILE *pointers;
-    FILE *declarations;
-    article_input = input_file;
-    article_line = 1;
-    source = read_article_source(input_file);
-    article_cursor = source;
-    if (!strncmp(article_cursor, "\xEF\xBB\xBF", 3)) article_cursor += 3;
-    data = fopen(text_file, "w");
-    pointers = fopen(pointer_file, "w");
-    declarations = fopen(header_file, "w");
-    if (!data || !pointers || !declarations) article_error("cannot create article output files");
-    fputs("#include \"libgba/gba_types.h\"\n\n", data);
-    fputs("#include \"libgba/gba_types.h\"\n\n", pointers);
-    fputs("#include \"libgba/gba_types.h\"\n\n", declarations);
-    article_next();
-    while (article_token.kind != ARTICLE_END) {
-        char name[256];
-        if (article_token.kind != ARTICLE_NAME || strcmp(article_token.text, "u8")) article_error("expected a u8 article");
-        article_next(); article_expect('*');
-        if (article_token.kind != ARTICLE_NAME || strlen(article_token.text) >= sizeof(name))
-            article_error("expected an article name; master tables belong in ordinary C files");
-        strcpy(name, article_token.text);
-        article_next(); article_expect('['); article_expect(']'); article_expect('='); article_expect('{');
-        write_article(data, pointers, declarations, name, charmap);
-        article_expect('}'); article_expect(';');
+    fprintf(stderr, "%s:%u: %s\n", incbin_input, incbin_line, message);
+    exit(1);
+}
+
+static void incbin_space(const char **cursor)
+{
+    while (isspace((unsigned char)**cursor)) {
+        if (**cursor == '\n') ++incbin_line;
+        ++*cursor;
     }
-    fputs("asm(\".data\\n\\t.align 2, 0\");\n", data);
-    fputs("asm(\".data\\n\\t.align 2, 0\");\n", pointers);
-    if (fclose(data) || fclose(pointers) || fclose(declarations)) article_error("cannot finish article files");
+}
+
+static FILE *open_incbin(const char *path)
+{
+    FILE *file = fopen(path, "rb");
+    unsigned i;
+    for (i = 0; !file && i < incbin_directory_count; i++) {
+        char candidate[4096];
+        int length = snprintf(candidate, sizeof(candidate), "%s/%s", incbin_directories[i], path);
+        if (length < 0 || (size_t)length >= sizeof(candidate))
+            incbin_error("INCBIN include path is too long");
+        file = fopen(candidate, "rb");
+    }
+    return file;
+}
+
+static void write_incbin(FILE *output, const char **cursor, unsigned width, int is_signed)
+{
+    uint32_t total = 0;
+    ++*cursor; /* '(' */
+    if (width) fputc('{', output);
+    for (;;) {
+        char path[4096];
+        size_t length = 0;
+        FILE *binary;
+        long size;
+        incbin_space(cursor);
+        if (**cursor != '"') incbin_error("INCBIN expects a quoted file path");
+        ++*cursor;
+        while (**cursor && **cursor != '"') {
+            if (**cursor == '\\' || **cursor == '\n' || **cursor == '\r')
+                incbin_error("use forward slashes and an unescaped INCBIN path");
+            if (length + 1 >= sizeof(path)) incbin_error("INCBIN path is too long");
+            path[length++] = *(*cursor)++;
+        }
+        if (**cursor != '"') incbin_error("unterminated INCBIN path");
+        path[length] = 0;
+        ++*cursor;
+        binary = open_incbin(path);
+        if (!binary) {
+            fprintf(stderr, "%s:%u: cannot open INCBIN file: %s\n", incbin_input, incbin_line, path);
+            exit(1);
+        }
+        if (fseek(binary, 0, SEEK_END) || (size = ftell(binary)) < 0 || fseek(binary, 0, SEEK_SET))
+            incbin_error("cannot measure INCBIN file");
+        /* Optional byte range: INCBIN_U32("file", offset, length).
+         * A quoted second argument still concatenates files. */
+        incbin_space(cursor);
+        if (**cursor == ',') {
+            const char *arg = *cursor + 1;
+            while (isspace((unsigned char)*arg)) ++arg;
+            if (isdigit((unsigned char)*arg)) {
+                char *end;
+                unsigned long start = strtoul(arg, &end, 0);
+                unsigned long length;
+                *cursor = end;
+                incbin_space(cursor);
+                if (**cursor != ',') incbin_error("missing INCBIN length");
+                ++*cursor;
+                incbin_space(cursor);
+                if (!isdigit((unsigned char)**cursor)) incbin_error("invalid INCBIN length");
+                length = strtoul(*cursor, &end, 0);
+                *cursor = end;
+                if (start > (unsigned long)size || length > (unsigned long)size - start
+                    || fseek(binary, (long)start, SEEK_SET))
+                    incbin_error("INCBIN range outside file");
+                size = (long)length;
+            }
+        }
+        if ((uint64_t)total + (unsigned long)size > UINT32_MAX)
+            incbin_error("INCBIN file size exceeds 32 bits");
+        total += (uint32_t)size;
+        if (width) {
+            long offset;
+            if ((unsigned long)size % width) incbin_error("INCBIN file size is not divisible by its element size");
+            for (offset = 0; offset < size; offset += width) {
+                uint32_t value = 0;
+                unsigned byte;
+                for (byte = 0; byte < width; byte++) {
+                    int c = fgetc(binary);
+                    if (c == EOF) incbin_error("truncated INCBIN file");
+                    value |= (uint32_t)(unsigned char)c << (byte * 8);
+                }
+                if (is_signed) {
+                    int32_t signed_value = width == 1 ? (int8_t)value : width == 2 ? (int16_t)value : (int32_t)value;
+                    fprintf(output, "%ld,", (long)signed_value);
+                } else {
+                    fprintf(output, "%luu,", (unsigned long)value);
+                }
+            }
+        }
+        if (fclose(binary)) incbin_error("cannot close INCBIN file");
+        incbin_space(cursor);
+        if (**cursor != ',') break;
+        ++*cursor;
+    }
+    if (**cursor != ')') incbin_error("expected ')' after INCBIN file path");
+    ++*cursor;
+    if (width) fputc('}', output);
+    else fprintf(output, "%luu", (unsigned long)total);
+}
+
+static int preprocess_incbin(const char *input_path, const char *output_path)
+{
+    static const struct { const char *name; unsigned width; int is_signed; } macros[] = {
+        {"INCBIN_U8", 1, 0}, {"INCBIN_U16", 2, 0}, {"INCBIN_U32", 4, 0},
+        {"INCBIN_S8", 1, 1}, {"INCBIN_S16", 2, 1}, {"INCBIN_S32", 4, 1},
+        {"INCBIN_SIZE", 0, 0}
+    };
+    FILE *input, *output;
+    long size;
+    char *source;
+    const char *cursor;
+    incbin_input = input_path;
+    incbin_line = 1;
+    input = fopen(input_path, "rb");
+    if (!input) incbin_error("cannot open C input");
+    if (fseek(input, 0, SEEK_END) || (size = ftell(input)) < 0 || fseek(input, 0, SEEK_SET))
+        incbin_error("cannot measure C input");
+    source = malloc((size_t)size + 1);
+    if (!source || fread(source, 1, (size_t)size, input) != (size_t)size)
+        incbin_error("cannot read C input");
+    source[size] = 0;
+    fclose(input);
+    output = fopen(output_path, "w");
+    if (!output) incbin_error("cannot create C output");
+    cursor = source;
+    while (*cursor) {
+        if (*cursor == '"' || *cursor == '\'') {
+            int quote = *cursor;
+            fputc(*cursor++, output);
+            while (*cursor) {
+                int c = *cursor++;
+                fputc(c, output);
+                if (c == '\n') ++incbin_line;
+                if (c == '\\' && *cursor) fputc(*cursor++, output);
+                else if (c == quote) break;
+            }
+        } else if (cursor[0] == '/' && (cursor[1] == '/' || cursor[1] == '*')) {
+            int block = cursor[1] == '*';
+            fputc(*cursor++, output);
+            fputc(*cursor++, output);
+            while (*cursor) {
+                if (block && cursor[0] == '*' && cursor[1] == '/') {
+                    fputc(*cursor++, output); fputc(*cursor++, output); break;
+                }
+                if (*cursor == '\n') {
+                    ++incbin_line;
+                    fputc(*cursor++, output);
+                    if (!block) break;
+                } else fputc(*cursor++, output);
+            }
+        } else if (isalpha((unsigned char)*cursor) || *cursor == '_') {
+            const char *start = cursor, *end;
+            size_t macro;
+            while (isalnum((unsigned char)*cursor) || *cursor == '_') ++cursor;
+            end = cursor;
+            for (macro = 0; macro < sizeof(macros) / sizeof(macros[0]); macro++)
+                if ((size_t)(end - start) == strlen(macros[macro].name)
+                    && !strncmp(start, macros[macro].name, (size_t)(end - start))) break;
+            if (macro < sizeof(macros) / sizeof(macros[0])) {
+                const char *args = cursor;
+                unsigned line = incbin_line;
+                incbin_space(&args);
+                if (*args == '(') {
+                    cursor = args;
+                    write_incbin(output, &cursor, macros[macro].width, macros[macro].is_signed);
+                    continue;
+                }
+                incbin_line = line;
+            }
+            fwrite(start, 1, (size_t)(end - start), output);
+        } else {
+            if (*cursor == '\n') ++incbin_line;
+            fputc(*cursor++, output);
+        }
+    }
     free(source);
+    if (ferror(output) || fclose(output)) incbin_error("cannot finish C output");
     return 1;
 }
 
 void print_usage(const char* program) {  
     fprintf(stderr, "Usage: %s <input.c> <output.c> <charmap.txt> [-t terminator_hex]\n", program);  
-    fprintf(stderr, "       %s input.shin.c text.c subptr.c subptr.h charmap.txt\n", program);
+    fprintf(stderr, "       %s --strings input.c output.c charmap.txt\n", program);
+    fprintf(stderr, "       %s --incbin [-I directory ...] input.i output.i\n", program);
     fprintf(stderr, "Options:\n");  
     fprintf(stderr, "  -t terminator_hex  Add terminator with specified hex code\n");  
     fprintf(stderr, "Examples:\n");  
@@ -613,6 +739,32 @@ int main(int argc, char* argv[]) {
         SetConsoleCP(CP_UTF8);
     #endif
 
+    if (argc == 5 && !strcmp(argv[1], "--strings")) {
+        Charmap charmap;
+        if (!load_charmap(argv[4], &charmap)) return 1;
+        return preprocess_strings(argv[2], argv[3], &charmap) ? 0 : 1;
+    }
+
+    if (argc >= 4 && !strcmp(argv[1], "--incbin")) {
+        int i = 2;
+        while (i < argc - 2) {
+            const char *directory;
+            if (strncmp(argv[i], "-I", 2)) { print_usage(argv[0]); return 1; }
+            directory = argv[i++] + 2;
+            if (!*directory) {
+                if (i >= argc - 2) { print_usage(argv[0]); return 1; }
+                directory = argv[i++];
+            }
+            if (incbin_directory_count == 16) {
+                fprintf(stderr, "Too many INCBIN include directories\n");
+                return 1;
+            }
+            incbin_directories[incbin_directory_count++] = directory;
+        }
+        if (i != argc - 2) { print_usage(argv[0]); return 1; }
+        return preprocess_incbin(argv[i], argv[i + 1]) ? 0 : 1;
+    }
+
     if (argc < 4 || argc > 6) {  
         print_usage(argv[0]);  
         return 1;  
@@ -620,11 +772,10 @@ int main(int argc, char* argv[]) {
       
     const char* input_file = argv[1];  
     const char* output_file = argv[2];  
-    int articles_mode = argc == 6 && strcmp(argv[4], "-t") != 0;
-    const char* charmap_file = articles_mode ? argv[5] : argv[3];
-      
+    const char* charmap_file = argv[3];
+
     // 处理可选的结束符参数  
-    if (argc >= 5 && !articles_mode) {
+    if (argc >= 5) {
         if (strcmp(argv[4], "-t") == 0 && argc == 6) {  
             g_add_terminator = 1;  
             g_terminator_count = parse_hex_code(argv[5], g_terminator_bytes);  
@@ -655,9 +806,7 @@ int main(int argc, char* argv[]) {
         return 1;  
     }  
       
-    if (articles_mode) {
-        if (!preprocess_articles(input_file, output_file, argv[3], argv[4], &charmap)) return 1;
-    } else if (!preprocess_file(input_file, output_file, &charmap)) {
+    if (!preprocess_file(input_file, output_file, &charmap)) {
         return 1;  
     }  
       

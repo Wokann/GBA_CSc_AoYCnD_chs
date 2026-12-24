@@ -1,0 +1,9 @@
+blank
+pack 025 1 0 29 1
+pack 025 0 1 30 17
+pack 025 0 18 18 1
+pack 025 29 19 1 1
+blank
+copy 025 18 18 12 1
+copy 025 0 19 29 1
+map 025 0 0 30 20
