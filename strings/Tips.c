@@ -826,13 +826,13 @@ const u8 *const Tips_118[] TEXT_PTR = (const u8 *const[]){
 };
 
 const u8 *const Tips_119[] TEXT_PTR = (const u8 *const[]){
-    LINE("变成蜜蜂的话，或许可以飞到这一关的空中。"),
+    LINE("变成蜜蜂，或许就能飞到这关的空中。"),
     LINE("这样就能拿到蓝色卡片了！"),
     NULL
 };
 
 const u8 *const Tips_120[] TEXT_PTR = (const u8 *const[]){
-    LINE("变成蜜蜂的话，或许可以飞到这一关的空中。"),
+    LINE("变成蜜蜂，或许就能飞到这关的空中。"),
     LINE("这样就能拿到蓝色卡片了！"),
     NULL
 };
@@ -1495,14 +1495,14 @@ const u8 *const Tips_209[] TEXT_PTR = (const u8 *const[]){
 
 const u8 *const Tips_210[] TEXT_PTR = (const u8 *const[]){
     LINE("如果穿着那身装扮的话，"),
-    LINE("掉进洞里也可以通过【反墙跳】来救自己。"),
+    LINE("掉进洞里也能用【反墙跳】自救。"),
     LINE("……真的能做到吗？"),
     NULL
 };
 
 const u8 *const Tips_211[] TEXT_PTR = (const u8 *const[]){
     LINE("如果穿着那身装扮的话，"),
-    LINE("掉进洞里也可以通过【反墙跳】来救自己。"),
+    LINE("掉进洞里也能用【反墙跳】自救。"),
     LINE("……真的能做到吗？"),
     NULL
 };
@@ -3790,7 +3790,7 @@ const u8 *const Tips_563[] TEXT_PTR = (const u8 *const[]){
 };
 
 const u8 *const Tips_564[] TEXT_PTR = (const u8 *const[]){
-    LINE("在狭窄的垂直通道，用【反墙跳】的话，"),
+    LINE("在狭窄的竖直通道里使出【反墙跳】，"),
     LINE("或许可以爬上去。"),
     NULL
 };
@@ -4130,7 +4130,7 @@ const u8 *const Tips_617[] TEXT_PTR = (const u8 *const[]){
 
 const u8 *const Tips_618[] TEXT_PTR = (const u8 *const[]){
     LINE("非常感谢你的耐心等待。"),
-    LINE("11号放映厅已经准备好，现在开始放映。"),
+    LINE("11号放映厅已就绪，现在开始放映。"),
     NULL
 };
 
@@ -4311,7 +4311,7 @@ const u8 *const Tips_645[] TEXT_PTR = (const u8 *const[]){
     LINE("你要给我【排球】吗？"),
     LINE("我正好想要一个新的呢。"),
     LINE(""),
-    LINE("在下次比赛中，请用这台【一次性相机】"),
+    LINE("下次比赛，请用这台【一次性相机】"),
     LINE("把我的表现拍下来哦。"),
     LINE("得到了道具【一次性相机】。"),
     NULL
@@ -4459,7 +4459,7 @@ const u8 *const Tips_663[] TEXT_PTR = (const u8 *const[]){
     LINE(""),
     LINE("作为感谢，"),
     LINE("我送你这枚【魔法少女贴纸】。"),
-    LINE("希望你喜欢……不知道会不会合你心意？"),
+    LINE("希望你喜欢……不知合不合你心意？"),
     LINE(""),
     LINE("得到了道具【魔法少女贴纸】。"),
     NULL
@@ -4694,7 +4694,7 @@ const u8 *const Tips_689[] TEXT_PTR = (const u8 *const[]){
 
 const u8 *const Tips_690[] TEXT_PTR = (const u8 *const[]){
     LINE("页面里的【？】项，"),
-    LINE("代表未解锁的【变身装】或【家庭技】。"),
+    LINE("是未解锁的【变身装】或【家庭技】。"),
     LINE("不知道会藏在哪里呢，"),
     LINE("真令人期待！"),
     NULL

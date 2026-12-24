@@ -643,7 +643,7 @@ const u8 *const GetItemNote_106[] TEXT_PTR = (const u8 *const[]){
 };
 
 const u8 *const GetItemNote_107[] TEXT_PTR = (const u8 *const[]){
-    LINE("得到了美冴的家庭技【魔法少女美冴】。"),
+    LINE("得到美冴的家庭技【魔法少女美冴】。"),
     LINE(""),
     NULL
 };

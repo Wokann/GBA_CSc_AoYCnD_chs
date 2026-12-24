@@ -2,6 +2,7 @@
 
 extern void RenderTextChs(struct TextWindow *window);
 
+/* 原址 0x08009F3C。只有 r0 传参，可以直接借 r3 跳到 ROM 末尾的汉化函数。 */
 NAKED void RenderText(struct TextWindow *window)
 {
     asm(
@@ -14,7 +15,7 @@ NAKED void RenderText(struct TextWindow *window)
     );
 }
 
-#if 0 /* Original Japanese implementation */
+#if 0 /* 日版原函数，保留 C 和 Thumb 汇编作对照。 */
 #ifdef NONMATCHING
 static inline void CopyFontTiles(const u16 *src, u16 *dst, u32 halfwords)
 {
@@ -34,6 +35,7 @@ void RenderText(struct TextWindow *window)
 
     if (!window->count || (window->flags & 1))
         return;
+    /* bit0 标记本批已处理。旧队列只有字码，从末尾倒读，显存从低向高写。 */
     window->flags |= 1;
     text = window->text + window->count;
     dst = window->tiles + (window->lastTile - window->count * 2 + 1) * 16;
@@ -50,6 +52,7 @@ void RenderText(struct TextWindow *window)
         font = (code >> 9) & 7;
         tiles = gFontTiles[font];
         indices = gFontIndices[font][code & 0x1FF];
+        /* 窄字索引指向连续的上下两块。旧版 8×12 汉化也按每字 32 个 u16 传输。 */
         if (!gFontLarge[font])
         {
             CopyFontTiles(tiles + indices[0] * 32, dst, 32);
@@ -57,6 +60,7 @@ void RenderText(struct TextWindow *window)
         }
         else
         {
+            /* 日版大字有四个独立索引。显存低地址对应右列，先右后左。 */
             CopyFontTiles(tiles + indices[1] * 16, dst, 16);
             CopyFontTiles(tiles + indices[3] * 16, dst + 16, 16);
             CopyFontTiles(tiles + indices[0] * 16, dst + 32, 16);

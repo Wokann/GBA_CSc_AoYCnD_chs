@@ -62,7 +62,7 @@ const u8 *const MoviePlot_008[] TEXT_PTR = (const u8 *const[]){
 
 const u8 *const MoviePlot_009[] TEXT_PTR = (const u8 *const[]){
     LINE("谢谢你！"),
-    NEXT_PAGE("大家都救出来后，我们就能离开这艘船了。"),
+    NEXT_PAGE("救出大家后，我们就能离开这艘船了。"),
     LINE("在那之前，我会和船长一起"),
     NEXT_PAGE("在出口前等你哦。"),
     NULL
@@ -179,7 +179,7 @@ const u8 *const MoviePlot_022[] TEXT_PTR = (const u8 *const[]){
     LINE("跳跃过程中如果碰到墙壁，"),
     NEXT_PAGE("在身体紧贴着墙壁的时候，"),
     LINE("输入方向键，"),
-    NEXT_PAGE("再按A键就能做出【反墙跳】的动作了。"),
+    NEXT_PAGE("再按A键就能使出【反墙跳】了。"),
     LINE("哦哦，原来如此！"),
     NEXT_PAGE("大人的事情还真是复杂啊~"),
     NULL
@@ -878,7 +878,7 @@ const u8 *const MoviePlot_122[] TEXT_PTR = (const u8 *const[]){
     LINE("明明是一次难得的出国旅行，"),
     LINE("却遭遇了这样的事情。"),
     LINE("为了安慰小新他们，"),
-    LINE("助之新王子为他们举办了一场盛大的派对。"),
+    LINE("助之新王子为他们办了场盛大的派对。"),
     NULL
 };
 
@@ -1002,7 +1002,7 @@ const u8 *const MoviePlot_140[] TEXT_PTR = (const u8 *const[]){
 const u8 *const MoviePlot_141[] TEXT_PTR = (const u8 *const[]){
     LINE("对于我们一家人来说，"),
     LINE("世界和平根本就不重要。"),
-    LINE("但是小新都这么说了，那就只好帮忙了！"),
+    LINE("但小新都这么说了，那就只好帮忙了！"),
     NULL
 };
 
@@ -1060,7 +1060,7 @@ const u8 *const MoviePlot_148[] TEXT_PTR = (const u8 *const[]){
 const u8 *const MoviePlot_149[] TEXT_PTR = (const u8 *const[]){
     LINE("就在新之助他们的前进道路上，"),
     LINE("云黑斋先后派出了手下"),
-    LINE("【又旅猫之进】和【佛里德金·珠死朗】"),
+    LINE("【又旅猫之进】【佛里德金·珠死朗】"),
     LINE("沿途拦击。"),
     LINE("面对强敌，吹雪丸与小新联手，"),
     LINE("打败了他们。"),
@@ -1310,7 +1310,7 @@ const u8 *const MoviePlot_181[] TEXT_PTR = (const u8 *const[]){
 
 const u8 *const MoviePlot_182[] TEXT_PTR = (const u8 *const[]){
     LINE("广志"),
-    LINE(" 这是我最想说的话，终于如愿以偿了！"),
+    LINE(" 这话我早想说了，终于如愿以偿了！"),
     NULL
 };
 
@@ -1545,7 +1545,7 @@ const u8 *const MoviePlot_211[] TEXT_PTR = (const u8 *const[]){
 };
 
 const u8 *const MoviePlot_212[] TEXT_PTR = (const u8 *const[]){
-    LINE("园长先生在抽奖中赢得了免费的游船券。"),
+    LINE("园长先生抽奖中了免费游船券。"),
     LINE("就在大家在游船上集体聚餐的时候，"),
     LINE("一位自称是守卫世界和平的"),
     LINE("秘密组织SML的成员，"),
@@ -1793,7 +1793,7 @@ const u8 *const MoviePlot_246[] TEXT_PTR = (const u8 *const[]){
 
 const u8 *const MoviePlot_247[] TEXT_PTR = (const u8 *const[]){
     LINE("肌肉"),
-    LINE(" 可能是爆炸的旋风把飞艇推上去的吧？"),
+    LINE(" 可能是爆炸气浪把飞艇推上去的吧？"),
     NULL
 };
 
@@ -1944,7 +1944,7 @@ const u8 *const MoviePlot_268[] TEXT_PTR = (const u8 *const[]){
 
 const u8 *const MoviePlot_269[] TEXT_PTR = (const u8 *const[]){
     LINE("这里是动感超人电影新作"),
-    LINE("【南海一千周年纪念动画】的首映现场。"),
+    LINE("【南海一千周年纪念动画】首映现场。"),
     NULL
 };
 
@@ -2106,7 +2106,7 @@ const u8 *const MoviePlot_293[] TEXT_PTR = (const u8 *const[]){
 
 const u8 *const MoviePlot_294[] TEXT_PTR = (const u8 *const[]){
     LINE("见到人们用屁股走路，乐园大王的"),
-    LINE("那些长臂猿手下感到十分惧怕，纷纷逃窜。"),
+    LINE("那些长臂猿手下吓得四处逃窜。"),
     NULL
 };
 
@@ -2174,7 +2174,7 @@ const u8 *const MoviePlot_303[] TEXT_PTR = (const u8 *const[]){
 const u8 *const MoviePlot_304[] TEXT_PTR = (const u8 *const[]){
     LINE("喂——，奴隶们，"),
     LINE("给我听好了——！！"),
-    LINE("奴隶不服从主人的命令会有什么样的下场，"),
+    LINE("奴隶不听主人的命令会有什么下场，"),
     LINE("我现在就好好的教教你们！"),
     NULL
 };
@@ -2271,7 +2271,7 @@ const u8 *const MoviePlot_317[] TEXT_PTR = (const u8 *const[]){
     LINE(""),
     LINE("我是【Yesterday"),
     LINE(" Once More】的首领【阿健】。"),
-    LINE("你们的爸爸和妈妈现在正在20世纪博览会里"),
+    LINE("你们的爸爸妈妈正在20世纪博览会里"),
     LINE("重温孩童时代的乐趣。"),
     LINE("时间已经开始倒转，"),
     LINE("已经不会再往前进了……"),
@@ -2279,9 +2279,9 @@ const u8 *const MoviePlot_317[] TEXT_PTR = (const u8 *const[]){
     LINE(""),
     LINE("等一下就会有车子去接你们，"),
     LINE("你们必须搭上去。"),
-    LINE("只要到这里来，就能吃到热腾腾的饭菜，"),
+    LINE("来这里就能吃到热腾腾的饭菜，"),
     LINE("还可以见到你们的爸爸妈妈。"),
-    LINE("如果不来的话，就会被视为【抗命分子】，"),
+    LINE("不来的话，就会被视为【抗命分子】，"),
     LINE("明天早上8点过后开始逮捕。"),
     LINE("这么一来，就见不到爸爸妈妈了。"),
     LINE(""),
@@ -2690,7 +2690,7 @@ const u8 *const MoviePlot_374[] TEXT_PTR = (const u8 *const[]){
 };
 
 const u8 *const MoviePlot_375[] TEXT_PTR = (const u8 *const[]){
-    LINE("就算【热海开花子】那个装置再怎么厉害，"),
+    LINE("就算【热海开花子】那装置再厉害，"),
     LINE("如果没有通关密码就派不上用场……"),
     NULL
 };
@@ -2698,7 +2698,7 @@ const u8 *const MoviePlot_375[] TEXT_PTR = (const u8 *const[]){
 const u8 *const MoviePlot_376[] TEXT_PTR = (const u8 *const[]){
     LINE("为了让热海这座城镇"),
     LINE("恢复生机……"),
-    LINE("这种昵称为【热海开花子】的催眠增幅装置"),
+    LINE("这台叫【热海开花子】的催眠增幅装置"),
     LINE("无论如何都需要你们的声音。"),
     NULL
 };
@@ -3068,7 +3068,7 @@ const u8 *const MoviePlot_429[] TEXT_PTR = (const u8 *const[]){
 };
 
 const u8 *const MoviePlot_430[] TEXT_PTR = (const u8 *const[]){
-    LINE("既然这样的话，我们就接受啦。非常感谢。"),
+    LINE("既然这样，我们就接受啦。非常感谢！"),
     NULL
 };
 
@@ -3123,7 +3123,7 @@ const u8 *const MoviePlot_436[] TEXT_PTR = (const u8 *const[]){
     LINE(""),
     LINE("我是【Yesterday"),
     LINE(" Once More】的首领【阿健】，"),
-    LINE("你们的爸爸和妈妈现在正在20世纪博览会里"),
+    LINE("你们的爸爸妈妈正在20世纪博览会里"),
     LINE("重温孩童时代的乐趣。"),
     LINE("时间已经开始倒转，"),
     LINE("已经不会再往前进了……"),
@@ -3131,9 +3131,9 @@ const u8 *const MoviePlot_436[] TEXT_PTR = (const u8 *const[]){
     LINE(""),
     LINE("等一下就会有车子去接你们，"),
     LINE("你们必须搭上去。"),
-    LINE("只要到这里来，就能吃到热腾腾的饭菜，"),
+    LINE("来这里就能吃到热腾腾的饭菜，"),
     LINE("还可以见到你们的爸爸妈妈。"),
-    LINE("如果不来的话，就会被视为【抗命分子】，"),
+    LINE("不来的话，就会被视为【抗命分子】，"),
     LINE("明天早上8点过后开始逮捕，"),
     LINE("这么一来，就见不到爸爸妈妈了。"),
     LINE(""),
@@ -3723,9 +3723,9 @@ const u8 *const MoviePlot_518[] TEXT_PTR = (const u8 *const[]){
     LINE("幼儿园举行户外远足活动，"),
     LINE("带着小朋友们去了高快乐园。"),
     LINE("小新在园区里与其他人走散了，"),
-    LINE("误打误撞闯入了还在整修的高快马戏团帐篷里。"),
-    LINE("在那里，他见到一位"),
-    LINE("眼神忧伤的女子被关在玻璃罩里。"),
+    LINE("误打误撞闯入了还在整修的"),
+    LINE("高快马戏团帐篷里。在那里，他见到"),
+    LINE("一位眼神忧伤的女子被关在玻璃罩里。"),
     LINE("正当他注视着"),
     LINE("【梅茉莉·米茉莉公主】时，"),
     LINE("马戏团团长【古雷·G·麦特】"),

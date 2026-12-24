@@ -276,8 +276,10 @@ SECTIONS
     .chs 0x09000000 :
     {
         src/RenderTextChs.o(.text)
+        src/DrawTextLineToMapChs.o(.text)
         src/save.o(.text)
         src/RenderTextChs.o(.rodata)
+        src/DrawTextLineToMapChs.o(.rodata)
     } > ROM
 
     .chs_font ALIGN(0x100) :

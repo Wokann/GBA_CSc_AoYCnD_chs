@@ -2,7 +2,10 @@ GFX := tools/gbagfx/gbagfx$(EXE)
 BGMAP := tools/bgmap/bgmap$(EXE)
 
 $(BUILD_DIR)/src/RenderTextChs.o: include/font.h
-$(BUILD_DIR)/src/font_chs.o: graphics/font/chs.4bpp include/font.h
+$(BUILD_DIR)/src/font_chs.o: graphics/font/chs12.4bpp include/font.h
+
+graphics/font/chs12.4bpp: graphics/font/chs12.bmp $(GFX)
+	$(GFX) $< $@ -mwidth 2 -mheight 2 -num_tiles 27440 -Werror=num_tiles
 
 graphics/font/chs.4bpp: graphics/font/chs.bmp $(GFX)
 	$(GFX) $< $@ -mheight 2 -num_tiles 13822 -Werror=num_tiles

@@ -7,7 +7,7 @@ static inline int IsChinese(u16 code)
         || hi == 0x40 || hi == 0x41 || (hi >= 0x44 && hi <= 0x4F));
 }
 
-/* The charmap omits low byte zero and the control pages 02, 03, 42 and 43. */
+/* 沿用窄字版的连续字库索引。每页跳过低字节 00，整页跳过 02、03、42、43。 */
 static inline unsigned ChineseGlyph(u16 code)
 {
     unsigned row = code >> 8;
@@ -23,6 +23,7 @@ static inline unsigned ChineseGlyph(u16 code)
     return row * 255 + (code & 0xFF) - 1;
 }
 
+/* DMA3 立即按半字传输。旧版直接传字库中的窄字，新版传栈上拼好的一列。 */
 static inline void CopyFontTiles(const u16 *src, u16 *dst, u32 halfwords)
 {
     vu32 *dma = (vu32 *)0x040000D4;
@@ -33,48 +34,145 @@ static inline void CopyFontTiles(const u16 *src, u16 *dst, u32 halfwords)
     (void)dma[2];
 }
 
-void RenderTextChs(struct TextWindow *window)
+/* 地图分配与显存上传共用此宽度，单位为像素。查字时去掉颜色位。 */
+int TextGlyphWidth(u16 code)
 {
-    const u16 *text;
-    u16 *dst;
-    s16 i;
-
-    if (!window->count || (window->flags & 1))
-        return;
-    window->flags |= 1;
-    text = window->text + window->count;
-    dst = window->tiles + (window->lastTile - window->count * 2 + 1) * 16;
-
-    for (i = 0; i < window->count; i++)
+    code &= ~0x3000;
+    if (!(code & 0x1FF) || SKIP_COLUMN(code))
+        return 8;
+    if (IsChinese(code))
     {
-        u16 code = *--text;
-        int font;
-        const u16 *tiles;
-        const u16 *indices;
+        if (code <= 0x4F86)
+            return 12;
+        /* 末尾的半角数字、字母和符号占 8 像素。冴和全角标点占 12 像素。 */
+        if (code <= 0x4FC4 || code == 0x4FC6 || code == 0x4FC7
+            || code == 0x4FC9 || code == 0x4FCA
+            || (code >= 0x4FCC && code <= 0x4FD0)
+            || code == 0x4FD2 || code == 0x4FD3
+            || code == 0x4FD6 || code == 0x4FD7 || code == 0x4FDB)
+            return 8;
+        return 12;
+    }
+    return gFontLarge[(code >> 9) & 7] ? 16 : 8;
+}
 
-        if (!code)
-            continue;
-        if (IsChinese(code))
-        {
-            CopyFontTiles(gChineseFont + ChineseGlyph(code) * 32, dst, 32);
-            dst += 32;
-            continue;
-        }
-        font = (code >> 9) & 7;
-        tiles = gFontTiles[font];
-        indices = gFontIndices[font][code & 0x1FF];
+/* 每个半字是 4 像素。展开图块的八行，避免每条竖条都在消隐期间循环寻址。 */
+static inline void CopyHalfTile(const u16 *src, u16 *dst)
+{
+    dst[0] = src[0];
+    dst[2] = src[2];
+    dst[4] = src[4];
+    dst[6] = src[6];
+    dst[8] = src[8];
+    dst[10] = src[10];
+    dst[12] = src[12];
+    dst[14] = src[14];
+}
+
+/* dst 指向临时列的左半或右半，另一半保持不动。 */
+static void CopyStrip(u16 code, int strip, u16 *dst)
+{
+    const u16 *upper, *lower;
+    int y;
+
+    code &= ~0x3000;
+    if (!(code & 0x1FF) || SKIP_COLUMN(code))
+    {
+        /* 索引 1 是文字底色。空格也可能与相邻汉字共用一列。 */
+        for (y = 0; y < 16; y++)
+            dst[y * 2] = 0x1111;
+        return;
+    }
+    if (IsChinese(code))
+    {
+        unsigned index = ChineseGlyph(code);
+        /* 旧字格为 8×16，占 32 个 u16。新字格为 16×16，按左上、右上、
+         * 左下、右下存储。前三条的上半偏移为 0、1、16，下半再加 32。 */
+        upper = gChineseFont + index * 64 + (strip >> 1) * 16 + (strip & 1);
+        lower = upper + 32;
+    }
+    else
+    {
+        /* 原日文字库仍按原索引取图块，和汉字一起拼接。 */
+        int font = (code >> 9) & 7;
+        const u16 *tiles = gFontTiles[font];
+        const u16 *indices = gFontIndices[font][code & 0x1FF];
+
         if (!gFontLarge[font])
         {
-            CopyFontTiles(tiles + indices[0] * 32, dst, 32);
-            dst += 32;
+            upper = tiles + indices[0] * 32 + strip;
+            lower = upper + 16;
         }
         else
         {
-            CopyFontTiles(tiles + indices[1] * 16, dst, 16);
-            CopyFontTiles(tiles + indices[3] * 16, dst + 16, 16);
-            CopyFontTiles(tiles + indices[0] * 16, dst + 32, 16);
-            CopyFontTiles(tiles + indices[2] * 16, dst + 48, 16);
-            dst += 64;
+            upper = tiles + indices[strip >> 1] * 16 + (strip & 1);
+            lower = tiles + indices[2 + (strip >> 1)] * 16 + (strip & 1);
         }
+    }
+    CopyHalfTile(upper, dst);
+    CopyHalfTile(lower, dst + 16);
+}
+
+void RenderTextChs(struct TextWindow *window)
+{
+    const u16 *text = window->text;
+    const u16 *p;
+    u16 *dst;
+    /* 栈上只暂存一列 8×16（64 字节），上、下图块各占 16 个 u16。 */
+    u16 column[32];
+
+    if (!window->count || (window->flags & 1) || !text
+        || text[0] != TEXT_QUEUE_MAGIC || text[1] > window->capacity)
+        return;
+    window->flags |= 1;
+    /* 旧版倒读字码、正向写显存。这里按行正读，逐列向低地址写，地图编号不变。 */
+    dst = window->tiles + (window->lastTile - 1) * 16;
+    for (p = text + 2; p < text + text[1]; )
+    {
+        const struct TextLine *line = (const struct TextLine *)p;
+        int strip = line->skip >> 2;
+        int half = 0;
+        int i;
+
+        for (i = 0; i < line->length; i++)
+        {
+            u16 code = line->codes[i];
+            int strips = TextGlyphWidth(code) >> 2;
+
+            /* 左侧 8 像素恰好独占一列时，直接从字库上传上下两块。
+             * 12 像素字的最后 4 像素仍与下一字拼接。 */
+            if (!half && !strip && IsChinese(code & ~0x3000))
+            {
+                const u16 *glyph = gChineseFont + ChineseGlyph(code & ~0x3000) * 64;
+
+                CopyFontTiles(glyph, dst, 16);
+                CopyFontTiles(glyph + 32, dst + 16, 16);
+                dst -= 32;
+                strip = 2;
+            }
+            /* 跳列前若已有左半列，先多补一条底色，与地图的向上对齐一致。 */
+            if (half && SKIP_COLUMN(code))
+                strips++;
+            for (; strip < strips; strip++)
+            {
+                CopyStrip(code, strip, column + half);
+                /* 甲乙两字依次拼成 [甲0 甲1] [甲2 乙0] [乙1 乙2]。 */
+                half ^= 1;
+                if (!half)
+                {
+                    CopyFontTiles(column, dst, 32);
+                    dst -= 32;
+                }
+            }
+            strip = 0;
+        }
+        /* 行末只写了左半时，补齐右半再上传，下一行从新列开始。 */
+        if (half)
+        {
+            CopyStrip(0, 0, column + 1);
+            CopyFontTiles(column, dst, 32);
+            dst -= 32;
+        }
+        p = line->codes + line->length;
     }
 }

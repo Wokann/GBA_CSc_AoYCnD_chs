@@ -67,15 +67,10 @@ $(BUILD_DIR)/src/MenuResources.o: include/package.h include/gba_types.h
 $(BUILD_DIR)/src/StageResources.o: include/package.h include/gba_types.h baserom_jp.gba
 $(BUILD_DIR)/src/eeprom.o $(BUILD_DIR)/src/save.o: include/eeprom.h include/gba_types.h
 $(BUILD_DIR)/src/eeprom.o $(BUILD_DIR)/src/save.o: CFLAGS := -mthumb-interwork -O1
-FONT_FUNCS := DrawTextLineToMap.o RenderText.o
+FONT_FUNCS := DrawTextLineToMap.o DrawTextLineToMapChs.o RenderText.o
 FONT_OBJS := $(addprefix $(BUILD_DIR)/src/,$(FONT_FUNCS) RenderTextChs.o GetTextMap.o SetTextMapEntry.o)
-NONMATCHING_OBJS := $(BUILD_DIR)/nonmatching/DrawTextLineToMap.o
-
-.PHONY: nonmatching
-nonmatching: $(NONMATCHING_OBJS)
-$(NONMATCHING_OBJS): CPPFLAGS += -DNONMATCHING
-$(FONT_OBJS) $(NONMATCHING_OBJS): CFLAGS := -mthumb-interwork -O2 -fprologue-bugfix
-$(FONT_OBJS) $(NONMATCHING_OBJS): include/font.h include/gba_types.h
+$(FONT_OBJS): CFLAGS := -mthumb-interwork -O2 -fprologue-bugfix
+$(FONT_OBJS): include/font.h include/gba_types.h
 $(BUILD_DIR)/src/strings.o: CFLAGS := -mthumb-interwork -O2
 $(BUILD_DIR)/src/strings.o $(BUILD_DIR)/src/eeprom.o: include/gba_types.h
 
@@ -101,18 +96,11 @@ $(RELATIVE_OBJS): $(BUILD_DIR)/src/packages/%.o: src/packages/%.c include/packag
 
 
 $(BUILD_DIR)/src/%.o: src/%.c $(PREPROC) asm/align.inc
-	$(compile_c)
-
-$(BUILD_DIR)/nonmatching/%.o: src/%.c $(PREPROC) asm/align.inc
-	$(compile_c)
-
-define compile_c
 	@mkdir -p $(@D)
 	$(CPP) -x c -P $(CPPFLAGS) $< -o $(@:.o=.i)
 	$(PREPROC) --incbin $(@:.o=.i) $(@:.o=.pre.i)
 	$(CC1) $(CFLAGS) -o $(@:.o=.s) $(@:.o=.pre.i)
 	$(AS) $(ASFLAGS) -o $@ $(@:.o=.s) asm/align.inc
-endef
 
 $(BUILD_DIR)/%.o: %.s baserom_jp.gba
 	@mkdir -p $(@D)
@@ -129,7 +117,7 @@ clean:
 	$(MAKE) -C tools/gbagfx clean
 	$(MAKE) -C tools/bgmap clean
 	$(MAKE) -C tools/gbapack clean
-	$(RM) graphics/font/chs.4bpp graphics/font/jp.4bpp graphics/hud/modes.4bpp
+	$(RM) graphics/font/chs.4bpp graphics/font/chs12.4bpp graphics/font/jp.4bpp graphics/hud/modes.4bpp
 	$(RM) $(OBJ_OUTPUTS)
 	$(RM) graphics/Package_27_UI_Menu/*.4bpp graphics/Package_27_UI_Menu/*.gbapal
 	$(RM) graphics/Package_28_UI_Overlays/*.4bpp graphics/Package_28_UI_Overlays/*.gbapal $(OVERLAY_MAPS)/*.map

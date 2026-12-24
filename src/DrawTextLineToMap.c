@@ -1,6 +1,25 @@
 #include "font.h"
 
+/* 原址 0x08009934。r3 传入 y，借 ip 跳转前先恢复 r3 和栈上的第五个参数位置。
+ * 新函数沿用调用方的 lr，剩余空间填到原函数末尾。 */
+NAKED void DrawTextLineToMap(struct TextWindow *window, const u16 *source, s16 x, s16 y, s8 width)
+{
+    asm(
+        "jump:\n"
+        "    push {r3}\n"
+        "    ldr r3, .LDrawTextLineToMapChs\n"
+        "    mov ip, r3\n"
+        "    pop {r3}\n"
+        "    bx ip\n"
+        "    .balign 4\n"
+        ".LDrawTextLineToMapChs: .word DrawTextLineToMapChs\n"
+        "    .org jump + 0x240, 0xFF\n"
+    );
+}
+
+#if 0 /* 日版原函数，保留 C 和 Thumb 汇编作对照。 */
 #ifdef NONMATCHING
+/* 原版 C 对照。普通窄字占一列，地图逐列前进，text 只保存需要上传的字码。 */
 void DrawTextLineToMap(struct TextWindow *window, const u16 *source, s16 x, s16 y, s8 width)
 {
     u16 *map;
@@ -22,6 +41,7 @@ void DrawTextLineToMap(struct TextWindow *window, const u16 *source, s16 x, s16 
     if (width <= 0)
         return;
 
+    /* 上一批已上传才重置。一次上传前的多行共用同一个 count。 */
     if (window->flags & 1)
     {
         window->flags &= ~1;
@@ -40,6 +60,7 @@ void DrawTextLineToMap(struct TextWindow *window, const u16 *source, s16 x, s16 
 
             if (window->count >= window->capacity)
                 return;
+            /* 行末只看 bit15。遇到结束字后，剩余列填空白。跳列控制码保留原地图。 */
             code = *source++;
             if (code & 0x8000)
                 source = 0;
@@ -50,6 +71,7 @@ void DrawTextLineToMap(struct TextWindow *window, const u16 *source, s16 x, s16 
                 u16 palette = (code & 0x3000) ? code & 0xF000 : 0;
                 u16 tile = window->lastTile - window->count * 2;
 
+                /* 从 lastTile 倒排，每列上、下两块。旧 RenderText 按相反顺序取码。 */
                 window->text[window->count++] = code;
                 upper = (tile - 1) | palette;
                 lower = tile | palette;
@@ -63,6 +85,7 @@ void DrawTextLineToMap(struct TextWindow *window, const u16 *source, s16 x, s16 
     }
 }
 #else
+/* 原版 Thumb 汇编留作核对，入口参数和上面的 C 一致。 */
 NAKED void DrawTextLineToMap(struct TextWindow *window, const u16 *source, s16 x, s16 y, s8 width)
 {
     asm(
@@ -374,4 +397,5 @@ NAKED void DrawTextLineToMap(struct TextWindow *window, const u16 *source, s16 x
         "    .word 0x201\n"
     );
 }
+#endif
 #endif
