@@ -1,23 +1,24 @@
-#ifndef RENDER_TEXT_H
-#define RENDER_TEXT_H
+#ifndef TEXT_H
+#define TEXT_H
 
-#include "libgba\gba_types.h"
+#include <stddef.h>
+#include "gba_types.h"
 
-struct FontTileInfo
-{
-    u16 unknown1;           //+0
-    u16 charCounts;         //+2
-    u32 *AddressOfCopyText; //+4
-    u32 *VramBase;          //+8
-    u32 *Wram2;             //+0xC
-    u16 TileCounts;         //+0x10
-    u8 NotChar;              //+0x12
-};
+#define TEXT_BYTES(s) (sizeof(s) - 1)
+#define TEXT_LENGTH(s) (TEXT_BYTES(s) / 2)
 
-void RenderText_08009F3C(struct FontTileInfo *a1);
-bool IsChinese(u16 curChar);
+/* Each line owns its bytes, even when two lines have identical text. */
+#define TEXT_LINE(s, flag) \
+    ((const u8 *)&(const struct __attribute__((packed)) { \
+        u8 data[TEXT_BYTES(s) % 2 || TEXT_LENGTH(s) > 255 ? -1 : TEXT_BYTES(s)]; \
+        u8 length; \
+        u8 end; \
+    }){ s, TEXT_LENGTH(s), flag })
 
-#define TRUE 1
-#define FALSE 0
+#define LINE(s) TEXT_LINE(s, 0x80)
+#define NEXT_PAGE(s) TEXT_LINE(s, 0xC0)
+
+#define TEXT_PTR __attribute__((section(".ptr")))
 
 #endif
+

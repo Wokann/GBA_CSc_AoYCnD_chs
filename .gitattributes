@@ -1,2 +1,8 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+*.sha1 text eol=lf
+*.bmp binary
+/graphics/**/*.map binary
+*.metatiles binary
+*.attributes binary
+*.screens binary
