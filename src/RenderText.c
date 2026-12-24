@@ -1,5 +1,20 @@
 #include "font.h"
 
+extern void RenderTextChs(struct TextWindow *window);
+
+NAKED void RenderText(struct TextWindow *window)
+{
+    asm(
+        "jump:\n"
+        "    ldr r3, .LRenderTextChs\n"
+        "    bx r3\n"
+        "    .balign 4\n"
+        ".LRenderTextChs: .word RenderTextChs\n"
+        "    .org jump + 0x12C, 0xFF\n"
+    );
+}
+
+#if 0 /* Original Japanese implementation */
 #ifdef NONMATCHING
 static inline void CopyFontTiles(const u16 *src, u16 *dst, u32 halfwords)
 {
@@ -211,4 +226,5 @@ NAKED void RenderText(struct TextWindow *window)
         "    .balign 4, 0\n"
     );
 }
+#endif
 #endif

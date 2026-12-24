@@ -3,7 +3,7 @@ ifeq ($(OS),Windows_NT)
 EXE := .exe
 endif
 
-CHARMAP := charmap_jp.txt
+CHARMAP := charmap_chs.txt
 
 CPP := cpp
 AS := arm-none-eabi-as
@@ -17,11 +17,11 @@ PACK := tools/gbapack/gbapack$(EXE)
 PREPROC := tools/text_preproc/text_preproc_shinchan$(EXE)
 ASFLAGS := -mcpu=arm7tdmi
 CFLAGS := -mthumb-interwork -Wimplicit -Wparentheses -Werror -O0 -fhex-asm
-CPPFLAGS = -DLANG_JP -I . -I $(BUILD_DIR) -I include $(AGBCC_INCLUDES) -nostdinc -undef
+CPPFLAGS = -I . -I $(BUILD_DIR) -I include $(AGBCC_INCLUDES) -nostdinc -undef
 
 BUILD_ROOT := build
-BUILD_DIR := $(BUILD_ROOT)/jp
-ROM := CSc_AoYCnD_jp
+BUILD_DIR := $(BUILD_ROOT)/chs
+ROM := CSc_AoYCnD_chs
 STRINGS_DIR := $(BUILD_DIR)/strings
 STRINGS_OBJS := $(patsubst strings/%.c,$(STRINGS_DIR)/%.o,$(wildcard strings/*.c))
 
@@ -35,16 +35,12 @@ $(BUILD_DIR)/%.o: private export TMPDIR = $(@D)
 .SUFFIXES:
 .SECONDARY:
 .DELETE_ON_ERROR:
-.PHONY: all jp compare clean tools strings
-all jp: $(ROM).gba
+.PHONY: all chs clean tools strings
+all chs: $(ROM).gba
 
 include graphics.mk
 
 strings: $(STRINGS_OBJS)
-
-compare: all
-	sha1sum -c baserom_jp.sha1
-	cmp $(ROM).gba baserom_jp.gba
 
 tools: $(PREPROC) $(GFX) $(BGMAP) $(PACK)
 
@@ -69,10 +65,11 @@ $(STRINGS_DIR)/%.o: $(STRINGS_DIR)/%.c include/text.h include/gba_types.h asm/al
 $(BUILD_DIR)/src/ObjResources.o: include/obj.h include/package.h include/gba_types.h
 $(BUILD_DIR)/src/MenuResources.o: include/package.h include/gba_types.h
 $(BUILD_DIR)/src/StageResources.o: include/package.h include/gba_types.h baserom_jp.gba
-$(BUILD_DIR)/src/eeprom.o: CFLAGS := -mthumb-interwork -O1
+$(BUILD_DIR)/src/eeprom.o $(BUILD_DIR)/src/save.o: include/eeprom.h include/gba_types.h
+$(BUILD_DIR)/src/eeprom.o $(BUILD_DIR)/src/save.o: CFLAGS := -mthumb-interwork -O1
 FONT_FUNCS := DrawTextLineToMap.o RenderText.o
-FONT_OBJS := $(addprefix $(BUILD_DIR)/src/,$(FONT_FUNCS) GetTextMap.o SetTextMapEntry.o)
-NONMATCHING_OBJS := $(addprefix $(BUILD_DIR)/nonmatching/,$(FONT_FUNCS))
+FONT_OBJS := $(addprefix $(BUILD_DIR)/src/,$(FONT_FUNCS) RenderTextChs.o GetTextMap.o SetTextMapEntry.o)
+NONMATCHING_OBJS := $(BUILD_DIR)/nonmatching/DrawTextLineToMap.o
 
 .PHONY: nonmatching
 nonmatching: $(NONMATCHING_OBJS)
@@ -125,14 +122,14 @@ $(ROM).elf: layout.ld $(OBJECTS)
 	cd $(BUILD_DIR) && $(LD) -T ../../layout.ld -Map ../../$(ROM).map -o ../../$@ $(OBJECTS:$(BUILD_DIR)/%=%)
 
 $(ROM).gba: $(ROM).elf
-	$(OBJCOPY) -O binary --gap-fill 0xFF $< $@
+	$(OBJCOPY) -O binary --gap-fill 0xFF --pad-to 0x0A000000 $< $@
 
 clean:
 	$(MAKE) -C tools/text_preproc clean
 	$(MAKE) -C tools/gbagfx clean
 	$(MAKE) -C tools/bgmap clean
 	$(MAKE) -C tools/gbapack clean
-	$(RM) graphics/font/jp.4bpp graphics/hud/modes.4bpp
+	$(RM) graphics/font/chs.4bpp graphics/font/jp.4bpp graphics/hud/modes.4bpp
 	$(RM) $(OBJ_OUTPUTS)
 	$(RM) graphics/Package_27_UI_Menu/*.4bpp graphics/Package_27_UI_Menu/*.gbapal
 	$(RM) graphics/Package_28_UI_Overlays/*.4bpp graphics/Package_28_UI_Overlays/*.gbapal $(OVERLAY_MAPS)/*.map

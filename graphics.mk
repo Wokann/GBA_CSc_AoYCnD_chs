@@ -1,6 +1,12 @@
 GFX := tools/gbagfx/gbagfx$(EXE)
 BGMAP := tools/bgmap/bgmap$(EXE)
 
+$(BUILD_DIR)/src/RenderTextChs.o: include/font.h
+$(BUILD_DIR)/src/font_chs.o: graphics/font/chs.4bpp include/font.h
+
+graphics/font/chs.4bpp: graphics/font/chs.bmp $(GFX)
+	$(GFX) $< $@ -mheight 2 -num_tiles 13822 -Werror=num_tiles
+
 # 237 glyphs, two vertically stacked tiles per glyph.
 $(BUILD_DIR)/src/font.o: graphics/font/jp.4bpp include/gba_types.h
 
@@ -135,7 +141,8 @@ $(foreach i,$(PIC_SMALL),$(eval opts_$(i) := 22 12 128 16))
 $(foreach i,061 109 110 111 112 113 114 116,$(eval opts_$(i) := 22 12 128 128))
 $(foreach i,091 092,$(eval opts_$(i) := 30 12 128 128 -start 1))
 $(foreach i,093 094 095 099 100,$(eval opts_$(i) := 30 12 128 128 -last))
-$(foreach i,115 144,$(eval opts_$(i) := 22 12 128 128 -start 1))
+opts_115 := 22 12 128 128 -start 1
+opts_144 := 22 12 128 128 -start 1 -skip-padding
 
 # Seven historical palette attributes are independent of the displayed pixels.
 opts_001 := 22 12 128 128 -last -row 13 0 5 -row 20 0 7 -row 9 1 1 -row 2 3 1 -row 11 4 7 -row 12 4 7 -row 12 5 0

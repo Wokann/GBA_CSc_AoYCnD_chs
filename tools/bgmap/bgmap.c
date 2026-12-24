@@ -48,7 +48,7 @@ int main(int argc, char **argv)
     if (argc > 1 && (!strcmp(argv[1], "maps") || !strcmp(argv[1], "frames")))
         return buildBanks(argc, argv);
     if (argc < 8)
-        fail("input.bmp out.bpp out.map width height firstColor colors [-4bpp] [-even] [-start n] [-defer n | -last] [-row x y bank]");
+        fail("input.bmp out.bpp out.map width height firstColor colors [-4bpp] [-even] [-skip-padding] [-start n] [-defer n | -last] [-row x y bank]");
     struct Image image = {0};
     image.bitDepth = 8;
     ReadBmp(argv[1], &image);
@@ -58,7 +58,7 @@ int main(int argc, char **argv)
         fail("invalid map or palette dimensions");
     unsigned char *map = calloc(w * h, 2);
     unsigned start = 0, defer = 0;
-    int fourBit = 0, even = 0;
+    int fourBit = 0, even = 0, skipPadding = 0;
     if (!map) fail("out of memory");
     for (int i = 8; i < argc; ) {
         const char *option = argv[i++];
@@ -68,6 +68,10 @@ int main(int argc, char **argv)
         }
         if (!strcmp(option, "-even")) {
             even = 1;
+            continue;
+        }
+        if (!strcmp(option, "-skip-padding")) {
+            skipPadding = 1;
             continue;
         }
         if (!strcmp(option, "-last")) {
@@ -102,6 +106,8 @@ int main(int argc, char **argv)
                 unsigned c = t.pixels[k];
                 if (c && (c < base || c >= base + colors)) fail("pixel outside the loaded palette");
             }
+            if (skipPadding && (x >= w || y >= h) && !memcmp(&t, &(struct Tile){0}, sizeof(t)))
+                continue;
             unsigned index = intern(&t);
             if (x >= w || y >= h) continue;
             unsigned char *entry = map + 2*(y*w+x);

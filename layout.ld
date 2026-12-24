@@ -5,7 +5,7 @@ MEMORY
 {
     EWRAM (rw) : ORIGIN = 0x02000000, LENGTH = 256K
     IWRAM (rw) : ORIGIN = 0x03000000, LENGTH = 32K
-    ROM   (rx) : ORIGIN = 0x08000000, LENGTH = 16M
+    ROM   (rx) : ORIGIN = 0x08000000, LENGTH = 32M
 }
 
 gTextWindow = 0x020018A0;
@@ -271,5 +271,17 @@ SECTIONS
     .tail 0x08F0DD00 :
     {
         asm/rodata_12.o(.rodata)
+    } > ROM
+
+    .chs 0x09000000 :
+    {
+        src/RenderTextChs.o(.text)
+        src/save.o(.text)
+        src/RenderTextChs.o(.rodata)
+    } > ROM
+
+    .chs_font ALIGN(0x100) :
+    {
+        src/font_chs.o(.rodata)
     } > ROM
 }

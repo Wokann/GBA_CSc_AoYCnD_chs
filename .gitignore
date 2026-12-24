@@ -18,6 +18,7 @@ agbcc
 *.sym
 *.elf
 /CSc_AoYCnD_jp.map
+/CSc_AoYCnD_chs.map
 *.o
 ~$*.xlsx
 .vscode

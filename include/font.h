@@ -22,6 +22,7 @@ extern struct TextWindow gTextWindow;
 extern const u16 *const gFontTiles[];
 extern const u16 *const *const gFontIndices[];
 extern const u16 gFontLarge[];
+extern const u16 gChineseFont[];
 
 void DrawTextLineToMap(struct TextWindow *window, const u16 *source, s16 x, s16 y, s8 width);
 u16 *GetTextMap(void);
