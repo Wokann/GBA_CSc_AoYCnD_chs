@@ -23,7 +23,18 @@ static inline unsigned ChineseGlyph(u16 code)
     return row * 255 + (code & 0xFF) - 1;
 }
 
-/* DMA3 立即按半字传输。旧版直接传字库中的窄字，新版传栈上拼好的一列。 */
+/* 一次把 4 个 2bpp 像素展开为显存中的 4 个 4bpp 像素。 */
+#define FOUR(n) (n), (n)+1, (n)+2, (n)+3
+#define ROW(n) FOUR(n), FOUR((n)+0x10), FOUR((n)+0x20), FOUR((n)+0x30)
+#define BLOCK(n) ROW(n), ROW((n)+0x100), ROW((n)+0x200), ROW((n)+0x300)
+static const u16 sExpand2bpp[256] = {
+    BLOCK(0), BLOCK(0x1000), BLOCK(0x2000), BLOCK(0x3000)
+};
+#undef BLOCK
+#undef ROW
+#undef FOUR
+
+/* DMA3 立即按半字传输栈上拼好的一列。 */
 static inline void CopyFontTiles(const u16 *src, u16 *dst, u32 halfwords)
 {
     vu32 *dma = (vu32 *)0x040000D4;
@@ -86,10 +97,28 @@ static void CopyStrip(u16 code, int strip, u16 *dst)
     if (IsChinese(code))
     {
         unsigned index = ChineseGlyph(code);
-        /* 旧字格为 8×16，占 32 个 u16。新字格为 16×16，按左上、右上、
-         * 左下、右下存储。前三条的上半偏移为 0、1、16，下半再加 32。 */
-        upper = gChineseFont + index * 64 + (strip >> 1) * 16 + (strip & 1);
-        lower = upper + 32;
+        const u8 *src = gChineseFont + index * 36 + strip;
+
+        /* 通常上下各留两行。g、j、p、q、y、；在 BMP 中向上收了一行，
+         * 绘制时下移一行，恢复原字格中的位置。 */
+        dst[0] = dst[2] = dst[30] = 0x1111;
+        if (code == 0x4FB1 || code == 0x4FB4 || code == 0x4FBA
+            || code == 0x4FBB || code == 0x4FC3 || code == 0x4FE2)
+        {
+            dst[4] = 0x1111;
+            dst += 2;
+        }
+        else
+            dst[28] = 0x1111;
+        dst += 4;
+        for (y = 0; y < 12; y += 4)
+        {
+            dst[y * 2] = sExpand2bpp[src[y * 3]];
+            dst[y * 2 + 2] = sExpand2bpp[src[y * 3 + 3]];
+            dst[y * 2 + 4] = sExpand2bpp[src[y * 3 + 6]];
+            dst[y * 2 + 6] = sExpand2bpp[src[y * 3 + 9]];
+        }
+        return;
     }
     else
     {
@@ -139,17 +168,6 @@ void RenderTextChs(struct TextWindow *window)
             u16 code = line->codes[i];
             int strips = TextGlyphWidth(code) >> 2;
 
-            /* 左侧 8 像素恰好独占一列时，直接从字库上传上下两块。
-             * 12 像素字的最后 4 像素仍与下一字拼接。 */
-            if (!half && !strip && IsChinese(code & ~0x3000))
-            {
-                const u16 *glyph = gChineseFont + ChineseGlyph(code & ~0x3000) * 64;
-
-                CopyFontTiles(glyph, dst, 16);
-                CopyFontTiles(glyph + 32, dst + 16, 16);
-                dst -= 32;
-                strip = 2;
-            }
             /* 跳列前若已有左半列，先多补一条底色，与地图的向上对齐一致。 */
             if (half && SKIP_COLUMN(code))
                 strips++;

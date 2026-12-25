@@ -12,6 +12,11 @@ static void Put32(unsigned char *p, unsigned v) { Put16(p, v); Put16(p + 2, v >>
 
 void ReadBmp(char *path, struct Image *image)
 {
+    ReadBmpGrid(path, image, 8);
+}
+
+void ReadBmpGrid(char *path, struct Image *image, int grid)
+{
     FILE *file = fopen(path, "rb");
     unsigned char header[54], *row;
     unsigned dib, offset, colors, depth, stride, x, y;
@@ -28,7 +33,7 @@ void ReadBmp(char *path, struct Image *image)
         || Read16(header + 26) != 1 || Read32(header + 30) || (depth != 4 && depth != 8))
         FATAL_ERROR("BMP must use uncompressed 4-bit or 8-bit indexed pixels: %s\n", path);
     if (width <= 0 || width > 8192 || !height || height < -8192 || height > 8192
-        || width % 8 || height % 8 || (targetDepth != 4 && targetDepth != 8))
+        || grid <= 0 || width % grid || height % grid || (targetDepth != 4 && targetDepth != 8))
         FATAL_ERROR("Invalid BMP dimensions or output bit depth: %s\n", path);
     if (!colors) colors = 1U << depth;
     if (colors > (1U << depth) || offset < 14 + dib + colors * 4)

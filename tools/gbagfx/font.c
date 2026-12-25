@@ -9,6 +9,33 @@
 #include "gfx.h"
 #include "util.h"
 
+/* 12×12 编辑格，每行三个字节。 */
+void WriteFont12(char *path, struct Image *image, int count)
+{
+    int cols = image->width / 12;
+    if (count <= 0 || count > cols * (image->height / 12))
+        FATAL_ERROR("Invalid 12x12 font sheet or glyph count.\n");
+
+    int size = count * 36;
+    unsigned char *data = calloc(size, 1);
+    if (!data)
+        FATAL_ERROR("Out of memory packing font.\n");
+
+    for (int i = 0; i < count; i++) {
+        const unsigned char *cell = image->pixels + (i / cols * image->width + i % cols) * 12;
+        for (int y = 0; y < 12; y++) {
+            for (int x = 0; x < 12; x++) {
+                unsigned pixel = cell[y * image->width + x];
+                if (pixel > 3)
+                    FATAL_ERROR("Glyph %d: invalid 2bpp index %u at (%d,%d).\n", i, pixel, x, y);
+                data[i * 36 + y * 3 + x / 4] |= pixel << (2 * (x % 4));
+            }
+        }
+    }
+    WriteWholeFile(path, data, size);
+    free(data);
+}
+
 unsigned char gFontPalette[][3] = {
 	{0x90, 0xC8, 0xFF}, // bg (saturated blue that contrasts well with the shadow color)
 	{0x38, 0x38, 0x38}, // fg (dark grey)

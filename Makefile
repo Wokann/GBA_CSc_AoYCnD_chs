@@ -110,14 +110,14 @@ $(ROM).elf: layout.ld $(OBJECTS)
 	cd $(BUILD_DIR) && $(LD) -T ../../layout.ld -Map ../../$(ROM).map -o ../../$@ $(OBJECTS:$(BUILD_DIR)/%=%)
 
 $(ROM).gba: $(ROM).elf
-	$(OBJCOPY) -O binary --gap-fill 0xFF --pad-to 0x0A000000 $< $@
+	$(OBJCOPY) -O binary --gap-fill 0xFF --pad-to 0x09000000 $< $@
 
 clean:
 	$(MAKE) -C tools/text_preproc clean
 	$(MAKE) -C tools/gbagfx clean
 	$(MAKE) -C tools/bgmap clean
 	$(MAKE) -C tools/gbapack clean
-	$(RM) graphics/font/chs.4bpp graphics/font/chs12.4bpp graphics/font/jp.4bpp graphics/hud/modes.4bpp
+	$(RM) graphics/font/chs.4bpp graphics/font/chs12.2bpp graphics/font/jp.4bpp graphics/hud/modes.4bpp
 	$(RM) $(OBJ_OUTPUTS)
 	$(RM) graphics/Package_27_UI_Menu/*.4bpp graphics/Package_27_UI_Menu/*.gbapal
 	$(RM) graphics/Package_28_UI_Overlays/*.4bpp graphics/Package_28_UI_Overlays/*.gbapal $(OVERLAY_MAPS)/*.map

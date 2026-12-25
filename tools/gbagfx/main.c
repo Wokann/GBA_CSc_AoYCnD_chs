@@ -602,6 +602,19 @@ void HandleHuffDecompressCommand(char *inputPath, char *outputPath, int argc UNU
     free(uncompressedData);
 }
 
+static void HandleFont12(char *inputPath, char *outputPath, int argc, char **argv)
+{
+    struct Image image = {0};
+    int count;
+
+    if (argc != 5 || strcmp(argv[3], "-font12") || !ParseNumber(argv[4], NULL, 10, &count))
+        FATAL_ERROR("Usage: gbagfx INPUT.bmp OUTPUT.2bpp -font12 COUNT\n");
+    image.bitDepth = 8;
+    ReadBmpGrid(inputPath, &image, 12);
+    WriteFont12(outputPath, &image, count);
+    FreeImage(&image);
+}
+
 int main(int argc, char **argv)
 {
     char converted = 0;
@@ -616,6 +629,7 @@ int main(int argc, char **argv)
         { "8bpp", "png", HandleGbaToPngCommand },
         { "4bpp", "bmp", HandleGbaToPngCommand },
         { "8bpp", "bmp", HandleGbaToPngCommand },
+        { "bmp", "2bpp", HandleFont12 },
         { "bmp", "4bpp", HandlePngToGbaCommand },
         { "bmp", "8bpp", HandlePngToGbaCommand },
         { "bmp", "gbapal", HandlePngToGbaPaletteCommand },

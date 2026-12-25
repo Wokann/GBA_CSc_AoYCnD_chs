@@ -45,6 +45,7 @@ agbcc
 /tools/gbameta/gbameta.exe
 
 # Generated graphics beside indexed BMP sources.
+/graphics/**/*.2bpp
 /graphics/**/*.4bpp
 /graphics/**/*.gbapal
 /graphics/**/*.8bpp

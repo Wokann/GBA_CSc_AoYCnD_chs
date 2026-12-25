@@ -25,7 +25,7 @@ extern struct TextWindow gTextWindow;
 extern const u16 *const gFontTiles[];
 extern const u16 *const *const gFontIndices[];
 extern const u16 gFontLarge[];
-extern const u16 gChineseFont[];
+extern const u8 gChineseFont[];
 
 /* 新版复用 window->text，整个队列按 u16 排列：
  * [标记][已用半字数，含这两项][行头][字码...][行头][字码...]...

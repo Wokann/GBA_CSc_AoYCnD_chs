@@ -5,7 +5,7 @@ MEMORY
 {
     EWRAM (rw) : ORIGIN = 0x02000000, LENGTH = 256K
     IWRAM (rw) : ORIGIN = 0x03000000, LENGTH = 32K
-    ROM   (rx) : ORIGIN = 0x08000000, LENGTH = 32M
+    ROM   (rx) : ORIGIN = 0x08000000, LENGTH = 16M
 }
 
 gTextWindow = 0x020018A0;
@@ -169,10 +169,14 @@ SECTIONS
     .Package_15_OBJ02_Graphics :
     {
         src/packages/Package_15_OBJ02_Graphics.o(.rodata)
-        . = ALIGN(., 0x80000);
     } > ROM = 0xFF
 
-    .Package_16_OBJ02_OAM :
+    .chs_font ALIGN(0x1000) :
+    {
+        src/font_chs.o(.rodata)
+    } > ROM = 0xFF
+
+    .Package_16_OBJ02_OAM ADDR(.Package_15_OBJ02_Graphics) + ALIGN(. - ADDR(.Package_15_OBJ02_Graphics), 0x80000) :
     {
         src/packages/Package_16_OBJ02_OAM.o(.rodata)
         . = ALIGN(., 0x10000);
@@ -271,19 +275,14 @@ SECTIONS
     .tail 0x08F0DD00 :
     {
         asm/rodata_12.o(.rodata)
-    } > ROM
+    } > ROM = 0xFF
 
-    .chs 0x09000000 :
+    .chs ALIGN(0x1000) :
     {
         src/RenderTextChs.o(.text)
         src/DrawTextLineToMapChs.o(.text)
         src/save.o(.text)
         src/RenderTextChs.o(.rodata)
         src/DrawTextLineToMapChs.o(.rodata)
-    } > ROM
-
-    .chs_font ALIGN(0x100) :
-    {
-        src/font_chs.o(.rodata)
-    } > ROM
+    } > ROM = 0xFF
 }
